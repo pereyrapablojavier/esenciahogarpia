@@ -169,7 +169,7 @@ const SUPABASE_KEY='sb_publishable_vzXjLm2Y152Gk2F1rjMD-Q_AJVKVd_m';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const S={config:{costoHora:350,margenObjetivo:40,packaging:0},canales:[],filamentos:[],insumos:[],productos:[],pedidos:[],
-  tabStock:'filamentos',tabProd:'todas',view:'panel',email:'',q:'',tagsSel:[],stockF:'todos',group:'ninguno',aq:'',aLinea:'todas',aStock:'todos',aTags:[],sq:'',pq:'',pEstado:'todos',pCanal:'todos',pAt:'todos',prq:''};
+  tabStock:'filamentos',tabProd:'todas',view:'panel',email:'',q:'',tagsSel:[],stockF:'todos',group:'ninguno',aq:'',aLinea:'todas',aStock:'todos',aTags:[],sq:'',pq:'',pEstado:'todos',pCanal:'todos',pAt:'todos',prq:'',prl:'todas'};
 const STOCK_INICIAL=10; // unidades listas con las que arranca todo producto o variante nuevo
 const ESTADOS=['Pendiente','Preparando','Enviado','Entregado'];
 const $=s=>document.querySelector(s);
@@ -804,13 +804,15 @@ function vPrecios(){
       <div><label>Margen objetivo (%)</label><input type="number" value="${S.config.margenObjetivo}" onchange="setConf('margen_objetivo',this.value)"></div>
       <div class="full"><label>Packaging por pedido ($) · valor inicial de cada pedido nuevo, se puede cambiar en cada uno</label><input type="number" min="0" value="${S.config.packaging||0}" onchange="setConf('packaging',this.value)"></div></div></div>
   </div>
-  ${activos().length?`<div class="card" style="margin-bottom:14px"><label>Buscar producto</label><input value="${esc(S.prq)}" placeholder="Nombre, variante o línea" oninput="S.prq=this.value;drawPrecios()"></div>`:''}
+  ${activos().length?`<div class="card" style="margin-bottom:14px"><div class="form" style="grid-template-columns:2fr 1fr">
+    <div><label>Buscar producto</label><input value="${esc(S.prq)}" placeholder="Nombre, variante o tag" oninput="S.prq=this.value;drawPrecios()"></div>
+    <div><label>Línea</label><select onchange="S.prl=this.value;drawPrecios()">${['todas','3D','Cerámica','Aromas','Otros','Combo'].map(l=>`<option value="${l}" ${S.prl===l?'selected':''}>${l==='todas'?'Todas':l}</option>`).join('')}</select></div></div></div>`:''}
   <div id="prlist"></div>`;
   drawPrecios();
 }
 function drawPrecios(){
-  const q=S.prq.trim().toLowerCase();const lista=activos().filter(p=>!q||(nom(p)+' '+p.linea+' '+p.tags.join(' ')).toLowerCase().includes(q));
-  $('#prlist').innerHTML=`${!activos().length?'<div class="card">'+vacio('Creá productos para poder ponerles precio.')+'</div>':!lista.length?'<div class="card">'+vacio('Ningún producto coincide con la búsqueda.')+'</div>':''}
+  const q=S.prq.trim().toLowerCase();const lista=activos().filter(p=>(S.prl==='todas'||p.linea===S.prl)&&(!q||(nom(p)+' '+p.linea+' '+p.tags.join(' ')).toLowerCase().includes(q)));
+  $('#prlist').innerHTML=`${!activos().length?'<div class="card">'+vacio('Creá productos para poder ponerles precio.')+'</div>':!lista.length?'<div class="card">'+vacio('Ningún producto coincide con la búsqueda o la línea elegida.')+'</div>':''}
   ${lista.length?S.canales.map(c=>`<div class="card tw" style="margin-bottom:14px"><h3 style="margin-bottom:8px">${esc(c.nombre)}</h3>
     <table><thead><tr><th>Producto</th><th class="r">Costo</th><th class="r">Precio de venta</th><th class="r">Te queda</th><th class="r">Margen</th><th class="r">Sugerido</th></tr></thead><tbody>
     ${lista.map(p=>{const pr=p.precios[c.id]||0;const co=costo(p);const n=neto(c,pr)-co;const m=pr?n/pr*100:0;const sg=Math.round(sugerido(p,c)/100)*100;
