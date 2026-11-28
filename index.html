@@ -100,6 +100,8 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
 #login .card{width:100%;max-width:380px;padding:30px 26px;text-align:center}
 #login .pia{font-family:var(--hf);font-size:46px;font-weight:700;letter-spacing:.14em;color:var(--primary);line-height:1}
 #login .sub{font-family:var(--hf);font-size:12px;letter-spacing:.34em;color:var(--gray);text-transform:uppercase;margin:6px 0 24px}
+#login .logo{display:block;width:100%;max-width:280px;height:auto;margin:0 auto 18px}
+.brand img{display:block;width:100%;max-width:190px;height:auto}
 #login input{margin-bottom:10px;text-align:left}
 #login .btn{width:100%;padding:11px}
 #lerr{color:#b84a47;font-size:13px;min-height:18px;margin-top:10px}
@@ -133,7 +135,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
 <body>
 <div id="login">
   <div class="card">
-    <div class="pia">PIA</div><div class="sub">Esencia Hogar</div>
+    <img class="logo" src="logo.png" alt="Esencia Hogar PIA">
     <input id="le" type="email" placeholder="Correo" autocomplete="username">
     <input id="lp" type="password" placeholder="Contraseña" autocomplete="current-password">
     <button class="btn" id="lb" onclick="entrar()">Ingresar</button>
@@ -142,7 +144,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
 </div>
 <div class="app" id="app" style="display:none">
   <aside>
-    <div class="brand"><div class="pia">PIA</div><div class="sub">Esencia Hogar</div></div>
+    <div class="brand"><img src="logo.png" alt="Esencia Hogar PIA"></div>
     <nav id="nav"></nav>
     <div class="links">
       <div class="lt">Mis tiendas</div>
