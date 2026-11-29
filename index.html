@@ -173,7 +173,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
    de acceso (RLS) de la base, que solo dejan entrar a los correos autorizados. */
 /* Versión de esta copia de la app. Subirla en cada publicación: así los navegadores con una copia vieja
    guardada se dan cuenta y muestran el aviso "Hay una versión nueva". */
-const APP_VERSION='2026-11-29.4';
+const APP_VERSION='2026-11-29.5';
 document.querySelectorAll('.ver').forEach(e=>e.textContent='Versión '+APP_VERSION);
 async function chequearVersion(){
   try{
@@ -681,6 +681,15 @@ function saveCombo(){
 const pedTexto=o=>(o.cliente+' '+(o.descripcion||'')+' '+(canal(o.canal)?.nombre||'')+' '+o.estado+' '+o.items.map(i=>nom(byId(S.productos,i.p))).join(' ')).toLowerCase();
 const hayFiltrosPed=()=>!!(S.pq.trim()||S.pEstado!=='todos'||S.pCanal!=='todos'||S.pAt!=='todos');
 function limpiarPed(){S.pq='';S.pEstado='todos';S.pCanal='todos';S.pAt='todos';render()}
+/* Orden del listado: por estado según el flujo (Pendiente, Preparando, Listo para enviar, Enviado), después los Entregados
+   y al final los Cancelados. Dentro de cada estado: los más viejos primero (son los más urgentes); en Entregados y
+   Cancelados, los más nuevos primero. */
+const rangoEstado=e=>e==='Cancelado'?ESTADOS.length:ESTADOS.indexOf(e);
+function ordenPed(a,b){
+  const r=rangoEstado(a.estado)-rangoEstado(b.estado);if(r)return r;
+  const d=(a.fecha>b.fecha)-(a.fecha<b.fecha)||a.id-b.id;
+  return a.estado==='Entregado'||a.estado==='Cancelado'?-d:d;
+}
 /* Atraso: no hay fecha de entrega prometida, así que se cuenta cuántos días lleva un pedido sin entregar desde que se cargó.
    Cambiando estos dos números cambia dónde empieza "atrasado" y "muy atrasado". */
 const ATRASO={leve:3,grave:7};
@@ -700,7 +709,7 @@ function tarjetasAtraso(){
 }
 function drawPed(){
   const q=S.pq.trim().toLowerCase();
-  const list=[...S.pedidos].reverse().filter(o=>(S.pEstado==='todos'||o.estado===S.pEstado)&&(S.pCanal==='todos'||o.canal===S.pCanal)&&atrasoOk(o)&&(!q||pedTexto(o).includes(q)));
+  const list=[...S.pedidos].sort(ordenPed).filter(o=>(S.pEstado==='todos'||o.estado===S.pEstado)&&(S.pCanal==='todos'||o.canal===S.pCanal)&&atrasoOk(o)&&(!q||pedTexto(o).includes(q)));
   $('#plist').innerHTML=`<div class="card tw">${!S.pedidos.length?vacio('Todavía no hay pedidos.'):!list.length?vacio('Ningún pedido coincide con los filtros.'):`<table><thead><tr><th>Fecha</th><th>Cliente</th><th>Canal</th><th>Productos</th><th class="r">Total</th><th class="r">Ganancia</th><th>Estado</th><th></th></tr></thead><tbody>
   ${list.map(o=>{const g=gananciaPedido(o);const x=o.estado==='Cancelado';return `<tr style="${x?'opacity:.55':''}"><td>${o.fecha.slice(5).split('-').reverse().join('/')}${enCurso(o)&&nivelPed(o)!=='dia'?`<br><span class="tag ${nivelPed(o)==='muy'?'bad':'warn'}">hace ${diasPed(o)} días</span>`:''}</td><td>${esc(o.cliente)}${o.descripcion?`<div class="muted" style="max-width:230px;white-space:pre-wrap;word-break:break-word" title="${esc(o.descripcion)}">${esc(o.descripcion.length>110?o.descripcion.slice(0,110)+'…':o.descripcion)}</div>`:''}</td><td>${esc(canal(o.canal)?.nombre||'—')}</td>
     <td>${o.items.map(i=>`${i.q}× ${esc(nom(byId(S.productos,i.p)))}`).join('<br>')}${o.faltan?`<br><span class="tag warn">a producir: ${o.faltan}</span>`:''}${o.packaging?`<br><span class="muted">packaging ${money(o.packaging)}</span>`:''}</td>
