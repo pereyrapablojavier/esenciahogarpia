@@ -712,11 +712,13 @@ function editPed(id){const o=byId(S.pedidos,id);
   if(o.estado==='Cancelado')return toast('Un pedido cancelado no se puede editar.');
   if(o.estado==='Enviado'||o.estado==='Entregado'){
     openModal(`<h2>Editar pedido</h2><div class="form"><div class="full"><label>Cliente / referencia</label><input id="e1" value="${esc(o.cliente)}"></div><div class="full"><label>Packaging de este pedido ($)</label><input id="e2" type="number" min="0" value="${o.packaging||0}"></div>
+    <div class="full"><label>Estado</label><select id="e4">${optEstados(o.estado)}</select></div>
     <div class="full"><label>Descripción (notas del pedido)</label><textarea id="e3" rows="3" placeholder="Dirección, aclaraciones, etc.">${esc(o.descripcion||'')}</textarea></div></div>
-    <p class="muted" style="margin-top:10px">Como el pedido ya figura como ${esc(o.estado.toLowerCase())}, solo se puede cambiar el cliente, el packaging y la descripción. Si hubo un error en los productos, cancelalo (el stock no se devuelve) y cargá uno nuevo.</p>
+    <p class="muted" style="margin-top:10px">Como el pedido ya figura como ${esc(o.estado.toLowerCase())}, solo se puede cambiar el cliente, el packaging, el estado y la descripción. Cambiar el estado a mano no mueve el stock. Si hubo un error en los productos, cancelalo (el stock no se devuelve) y cargá uno nuevo.</p>
     <div class="acts"><button class="btn ghost" onclick="closeModal()">Cancelar</button><button class="btn" onclick="savePedCliente(${id})">Guardar</button></div>`);return}
-  draft=o.items.map(i=>({p:i.p,q:i.q}));pv={id,c:o.cliente,ca:o.canal,pk:o.packaging||0,d:o.descripcion||''};pedModal()}
-function savePedCliente(id){const c=$('#e1').value.trim()||'Sin nombre',pk=Math.max(0,parseFloat($('#e2').value)||0),d=$('#e3').value.trim();closeModal();act(()=>ok(sb.from('pedidos').update({cliente:c,packaging:pk,descripcion:d}).eq('id',id)))}
+  draft=o.items.map(i=>({p:i.p,q:i.q}));pv={id,c:o.cliente,ca:o.canal,pk:o.packaging||0,d:o.descripcion||'',e:o.estado,e0:o.estado};pedModal()}
+function savePedCliente(id){const c=$('#e1').value.trim()||'Sin nombre',pk=Math.max(0,parseFloat($('#e2').value)||0),d=$('#e3').value.trim(),estado=$('#e4').value;closeModal();act(()=>ok(sb.from('pedidos').update({cliente:c,packaging:pk,descripcion:d,estado}).eq('id',id)))}
+const optEstados=cur=>ESTADOS.map(e=>`<option ${cur===e?'selected':''}>${e}</option>`).join('');
 function askCancel(id){const o=byId(S.pedidos,id);const vuelve=o.estado==='Pendiente'||o.estado==='Preparando'||o.estado==='Listo para enviar';
   openModal(`<h2>¿Cancelar el pedido de «${esc(o.cliente)}»?</h2>
   <p class="muted">${vuelve?'Las unidades que se habían descontado del stock vuelven a stock.':'Como ya figura como '+esc(o.estado.toLowerCase())+', el stock <b>no</b> se devuelve: si el producto volvió, sumalo a mano en Stock.'}
@@ -741,7 +743,7 @@ function clonarPed(id){
   pedModal();
   if(saltados)toast(`${saltados} producto${saltados>1?'s':''} archivado${saltados>1?'s':''} no se copiaron.`);
 }
-function pedRead(){pv={...pv,c:$('#pc').value,ca:$('#pca').value,pk:Math.max(0,parseFloat($('#ppk').value)||0),d:$('#pd').value}}
+function pedRead(){pv={...pv,c:$('#pc').value,ca:$('#pca').value,pk:Math.max(0,parseFloat($('#ppk').value)||0),d:$('#pd').value,e:$('#pe')?$('#pe').value:pv.e}}
 const origPed=()=>pv.id?byId(S.pedidos,pv.id):null;
 /* Al editar, las unidades que este pedido ya tenía descontadas cuentan como disponibles. */
 const deOrig=id=>(origPed()?.items.find(i=>i.p===id)?.de)||0;
@@ -761,10 +763,11 @@ function pedModal(){
     return `<div class="note" style="background:#fbecd8">Faltan ${faltas[ix]} u. de «${esc(nom(p))}» para producir.${p.fil.length?(lack.length?' No alcanza el filamento → '+lack.join(', '):' El filamento alcanza.'):''}</div>`}).join('');
   const total=draft.reduce((a,l)=>a+l.q*precioDraft(l),0);
   const sinPrecio=[...new Set(draft.filter(l=>!precioDraft(l)).map(l=>nom(byId(S.productos,l.p))))];
-  openModal(`<h2>${pv.id?'Editar pedido':'Nuevo pedido'}</h2>${pv.copia?`<p class="muted" style="margin:-6px 0 12px">Copia del pedido de «${esc(pv.copia)}»: mismos productos, cantidades y canal. Poné el cliente; los precios son los de hoy.</p>`:''}${pv.id?'<p class="muted" style="margin:-6px 0 12px">Al guardar, el stock se reacomoda. Los productos que ya estaban conservan su precio; si cambiás el canal, se recalcula todo con los precios actuales.</p>':''}<div class="form">
+  openModal(`<h2>${pv.id?'Editar pedido':'Nuevo pedido'}</h2>${pv.copia?`<p class="muted" style="margin:-6px 0 12px">Copia del pedido de «${esc(pv.copia)}»: mismos productos, cantidades y canal. Poné el cliente; los precios son los de hoy.</p>`:''}${pv.id?'<p class="muted" style="margin:-6px 0 12px">Al guardar, el stock se reacomoda. Los productos que ya estaban conservan su precio; si cambiás el canal, se recalcula todo con los precios actuales. El estado lo podés cambiar a mano (eso no mueve el stock); si no lo tocás y falta stock, queda Pendiente.</p>':''}<div class="form">
     <div><label>Cliente / referencia</label><input id="pc" value="${esc(pv.c)}"></div>
     <div><label>Canal de venta</label><select id="pca" onchange="pedRead();pedModal()">${S.canales.map(c=>`<option value="${c.id}" ${c.id===pv.ca?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div>
     <div><label>Packaging de este pedido ($)</label><input id="ppk" type="number" min="0" value="${pv.pk||0}" onchange="pedRead();pedModal()"></div>
+    ${pv.id?`<div><label>Estado</label><select id="pe">${optEstados(pv.e)}</select></div>`:''}
     <div class="full"><label>Descripción (notas del pedido)</label><textarea id="pd" rows="3" placeholder="Dirección, aclaraciones, fecha de entrega, etc.">${esc(pv.d||'')}</textarea></div></div>
     <div style="margin-top:14px"><label>Productos</label>
     ${draft.map((l,ix)=>`<div class="line">${picker(opcionesProd().map(p=>({v:p.id,t:nom(p)+(p.activo?'':' (archivado)'),s:`${disp(p)} ${p.esCombo?'posibles':'listos'}`})),l.p,`onchange="pedRead();draft[${ix}].p=+this.value;pedModal()"`)}
@@ -783,11 +786,13 @@ function savePed(){
   const merged=Object.values(draft.reduce((m,l)=>{m[l.p]=m[l.p]?{p:l.p,q:m[l.p].q+l.q}:{...l};return m},{}));
   closeModal();S.view='pedidos';
   const pk=pv.pk||0,id0=pv.id,desc=(pv.d||'').trim();
+  /* Si cambió el estado a mano se respeta; si no, queda el que calcula la base (por ejemplo Pendiente si falta stock). */
+  const upd={packaging:pk,descripcion:desc};if(id0&&pv.e&&pv.e!==pv.e0)upd.estado=pv.e;
   act(async()=>{
     let id=id0;
     if(id0)await ok(sb.rpc('editar_pedido',{p_id:id0,p_cliente:pv.c,p_canal:pv.ca,p_items:merged}));
     else id=await ok(sb.rpc('crear_pedido',{p_cliente:pv.c,p_canal:pv.ca,p_items:merged}));
-    await ok(sb.from('pedidos').update({packaging:pk,descripcion:desc}).eq('id',id));
+    await ok(sb.from('pedidos').update(upd).eq('id',id));
   });
 }
 
