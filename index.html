@@ -107,6 +107,9 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
 #login input{margin-bottom:10px;text-align:left}
 #login .btn{width:100%;padding:11px}
 #lerr{color:#b84a47;font-size:13px;min-height:18px;margin-top:10px}
+#nueva{position:fixed;top:0;left:0;right:0;z-index:50;background:var(--primary-dark);color:#fff;align-items:center;justify-content:center;gap:12px;padding:8px 12px;font-size:14px}
+#nueva .btn{background:#fff;color:var(--primary-dark)}
+.ver{color:var(--gray)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--primary-dark);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:92vw}
 #toast.on{opacity:1}
 .foot button{margin-top:8px}
@@ -142,6 +145,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
     <input id="lp" type="password" placeholder="Contraseña" autocomplete="current-password">
     <button class="btn" id="lb" onclick="entrar()">Ingresar</button>
     <div id="lerr"></div>
+    <div class="muted ver" style="margin-top:14px;font-size:11px"></div>
   </div>
 </div>
 <div class="app" id="app" style="display:none">
@@ -153,11 +157,12 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
       <a href="https://www.instagram.com/esencia.hogar.pia/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
       <a href="https://esenciahogarpia.mitiendanube.com/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg><span>Tienda Nube</span></a>
     </div>
-    <div class="foot"><span id="who"></span><br><button class="btn ghost sm" onclick="salir()">Salir</button></div>
+    <div class="foot"><span id="who"></span><br><button class="btn ghost sm" onclick="salir()">Salir</button><div class="ver" style="margin-top:8px;font-size:11px"></div></div>
   </aside>
   <main id="main"></main>
 </div>
 <button class="btn ghost sm" id="out" onclick="salir()">Salir</button>
+<div id="nueva" style="display:none"><span>Hay una versión nueva de PIA.</span><button class="btn sm" onclick="location.href=location.pathname+'?v='+Date.now()+location.hash">Actualizar</button></div>
 <div class="modal" id="modal"><div class="box" id="box"></div></div>
 <div id="toast"></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -166,6 +171,18 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
 /* ---------- Conexión a Supabase ----------
    La "publishable key" es pública por diseño: lo que protege los datos son las reglas
    de acceso (RLS) de la base, que solo dejan entrar a los correos autorizados. */
+/* Versión de esta copia de la app. Subirla en cada publicación: así los navegadores con una copia vieja
+   guardada se dan cuenta y muestran el aviso "Hay una versión nueva". */
+const APP_VERSION='2026-11-29.3';
+document.querySelectorAll('.ver').forEach(e=>e.textContent='Versión '+APP_VERSION);
+async function chequearVersion(){
+  try{
+    const t=await (await fetch(location.pathname+'?chk='+Date.now(),{cache:'no-store'})).text();
+    const m=t.match(/const APP_VERSION='([^']+)'/);
+    if(m&&m[1]!==APP_VERSION)$('#nueva').style.display='flex';
+  }catch(e){}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)chequearVersion()});
 const SUPABASE_URL='https://omsqeklrbstoirljrhjb.supabase.co';
 const SUPABASE_KEY='sb_publishable_vzXjLm2Y152Gk2F1rjMD-Q_AJVKVd_m';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -886,6 +903,7 @@ async function iniciar(){
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});
 $('#lp').addEventListener('keydown',e=>{if(e.key==='Enter')entrar()});
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(S.email&&VIEWS.some(v=>v[0]===h)&&h!==S.view){S.view=h;render()}});
+chequearVersion();
 iniciar();
 
 </script>

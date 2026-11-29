@@ -30,6 +30,8 @@ Web app para dos usuarios (el dueño y su socia) de un emprendimiento que vende 
 - Revisar sintaxis del script: extraer el contenido de `<script>` y correr `node --check`.
 - Pruebas rápidas con un DOM simulado en Node (stubs de `supabase`, `document`, `window`) que cargan el script y llaman `render()`.
 - Publicar: `git add`, `git commit`, `git push origin main`. Después de un deploy, recargar con Ctrl+F5.
+- **Subir `APP_VERSION`** (constante al principio del script de `index.html`) en cada publicación: se muestra como "Versión ..." en el menú y en el login, y los navegadores con una copia vieja guardada muestran el aviso "Hay una versión nueva" al comparar con la publicada. Para saber qué copia ve el usuario, pedirle que lea esa etiqueta.
+- Los archivos de la app van en la raíz del repo (`index.html`, `logo.png`). El estado "Listo para enviar" está entre Preparando y Enviado; `pedidos.descripcion` es texto libre.
 
 ## Pendiente / ideas
 - Las comisiones de los canales (Mercado Libre 14% + $1500, Tienda Nube 3,5%, Instagram 0) son valores de ejemplo: el dueño debe poner las reales en Precios.
