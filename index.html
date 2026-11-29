@@ -37,6 +37,7 @@ main{padding:28px 32px 60px;max-width:1150px;width:100%}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 .top h1{font-size:28px}
 .tag{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--primary-soft);color:var(--primary);font-weight:500;white-space:nowrap}
+.tag.listo{background:#ece6f5;color:#5f4a96}
 .tag.ok{background:#e1f4ec;color:#2d8a66}.tag.bad{background:#fbe6e5;color:#b84a47}.tag.warn{background:#fbecd8;color:#a8661a}.tag.info{background:#e3f1f9;color:#3b86ad}
 .btn{background:var(--primary);color:#fff;border:0;border-radius:10px;padding:9px 16px;font-size:14px;font-weight:500}
 .btn:hover{background:var(--primary-dark)}
@@ -172,7 +173,7 @@ const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const S={config:{costoHora:350,margenObjetivo:40,packaging:0},canales:[],filamentos:[],insumos:[],productos:[],pedidos:[],
   tabStock:'filamentos',tabProd:'todas',view:'panel',email:'',q:'',tagsSel:[],stockF:'todos',group:'ninguno',aq:'',aLinea:'todas',aStock:'todos',aTags:[],sq:'',pq:'',pEstado:'todos',pCanal:'todos',pAt:'todos',prq:'',prl:'todas'};
 const STOCK_INICIAL=10; // unidades listas con las que arranca todo producto o variante nuevo
-const ESTADOS=['Pendiente','Preparando','Enviado','Entregado'];
+const ESTADOS=['Pendiente','Preparando','Listo para enviar','Enviado','Entregado'];
 const $=s=>document.querySelector(s);
 const money=n=>'$ '+Math.round(n).toLocaleString('es-AR');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -687,7 +688,7 @@ function drawPed(){
   ${list.map(o=>{const g=gananciaPedido(o);const x=o.estado==='Cancelado';return `<tr style="${x?'opacity:.55':''}"><td>${o.fecha.slice(5).split('-').reverse().join('/')}${enCurso(o)&&nivelPed(o)!=='dia'?`<br><span class="tag ${nivelPed(o)==='muy'?'bad':'warn'}">hace ${diasPed(o)} días</span>`:''}</td><td>${esc(o.cliente)}${o.descripcion?`<div class="muted" style="max-width:230px;white-space:pre-wrap;word-break:break-word" title="${esc(o.descripcion)}">${esc(o.descripcion.length>110?o.descripcion.slice(0,110)+'…':o.descripcion)}</div>`:''}</td><td>${esc(canal(o.canal)?.nombre||'—')}</td>
     <td>${o.items.map(i=>`${i.q}× ${esc(nom(byId(S.productos,i.p)))}`).join('<br>')}${o.faltan?`<br><span class="tag warn">a producir: ${o.faltan}</span>`:''}${o.packaging?`<br><span class="muted">packaging ${money(o.packaging)}</span>`:''}</td>
     <td class="r" style="${x?'text-decoration:line-through':''}">${money(totalPedido(o))}${!x&&o.items.some(i=>!precioItem(o,i))?'<br><span class="tag warn">sin precio</span>':''}</td><td class="r ${x?'':g>=0?'pos':'neg'}">${x?'—':money(g)}</td>
-    <td>${x?'<span class="tag bad">Cancelado</span>':`<button class="tag ${o.estado==='Entregado'?'ok':o.estado==='Enviado'?'info':o.estado==='Preparando'?'warn':''}" style="border:0;cursor:pointer" onclick="nextEstado(${o.id})" title="Click para avanzar">${o.estado} ›</button>`}</td>
+    <td>${x?'<span class="tag bad">Cancelado</span>':`<button class="tag ${o.estado==='Entregado'?'ok':o.estado==='Enviado'?'info':o.estado==='Preparando'?'warn':o.estado==='Listo para enviar'?'listo':''}" style="border:0;cursor:pointer" onclick="nextEstado(${o.id})" title="Click para avanzar">${o.estado} ›</button>`}</td>
     <td class="r" style="white-space:nowrap"><button class="btn ghost sm" onclick="clonarPed(${o.id})" title="Armar un pedido nuevo igual a este">Clonar</button> ${x?'':`<button class="btn ghost sm" onclick="editPed(${o.id})">Editar</button> <button class="btn ghost sm" onclick="askCancel(${o.id})">Cancelar</button>`}</td></tr>`}).join('')}
   </tbody></table>`}</div>`;
   const lc=$('#pclear');if(lc)lc.style.display=hayFiltrosPed()?'':'none';
@@ -705,7 +706,7 @@ function vPedidos(){
   drawPed();
 }
 function nextEstado(id){const o=byId(S.pedidos,id);if(o.estado==='Cancelado')return;const e=ESTADOS[(ESTADOS.indexOf(o.estado)+1)%ESTADOS.length];act(()=>ok(sb.from('pedidos').update({estado:e}).eq('id',id)))}
-/* Editar un pedido. Pendiente/Preparando: productos, cantidades y canal (el stock se reacomoda en la base).
+/* Editar un pedido. Pendiente/Preparando/Listo para enviar: productos, cantidades y canal (el stock se reacomoda en la base).
    Enviado/Entregado: solo el cliente, porque el producto ya salió. Cancelado: no se edita. */
 function editPed(id){const o=byId(S.pedidos,id);
   if(o.estado==='Cancelado')return toast('Un pedido cancelado no se puede editar.');
@@ -716,7 +717,7 @@ function editPed(id){const o=byId(S.pedidos,id);
     <div class="acts"><button class="btn ghost" onclick="closeModal()">Cancelar</button><button class="btn" onclick="savePedCliente(${id})">Guardar</button></div>`);return}
   draft=o.items.map(i=>({p:i.p,q:i.q}));pv={id,c:o.cliente,ca:o.canal,pk:o.packaging||0,d:o.descripcion||''};pedModal()}
 function savePedCliente(id){const c=$('#e1').value.trim()||'Sin nombre',pk=Math.max(0,parseFloat($('#e2').value)||0),d=$('#e3').value.trim();closeModal();act(()=>ok(sb.from('pedidos').update({cliente:c,packaging:pk,descripcion:d}).eq('id',id)))}
-function askCancel(id){const o=byId(S.pedidos,id);const vuelve=o.estado==='Pendiente'||o.estado==='Preparando';
+function askCancel(id){const o=byId(S.pedidos,id);const vuelve=o.estado==='Pendiente'||o.estado==='Preparando'||o.estado==='Listo para enviar';
   openModal(`<h2>¿Cancelar el pedido de «${esc(o.cliente)}»?</h2>
   <p class="muted">${vuelve?'Las unidades que se habían descontado del stock vuelven a stock.':'Como ya figura como '+esc(o.estado.toLowerCase())+', el stock <b>no</b> se devuelve: si el producto volvió, sumalo a mano en Stock.'}
   El pedido queda en la lista como cancelado y deja de contar en ventas y ganancia. No se puede deshacer.</p>
