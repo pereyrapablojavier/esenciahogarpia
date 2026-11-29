@@ -173,7 +173,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
    de acceso (RLS) de la base, que solo dejan entrar a los correos autorizados. */
 /* Versión de esta copia de la app. Subirla en cada publicación: así los navegadores con una copia vieja
    guardada se dan cuenta y muestran el aviso "Hay una versión nueva". */
-const APP_VERSION='2026-11-29.3';
+const APP_VERSION='2026-11-29.4';
 document.querySelectorAll('.ver').forEach(e=>e.textContent='Versión '+APP_VERSION);
 async function chequearVersion(){
   try{
@@ -780,7 +780,7 @@ function pedModal(){
     return `<div class="note" style="background:#fbecd8">Faltan ${faltas[ix]} u. de «${esc(nom(p))}» para producir.${p.fil.length?(lack.length?' No alcanza el filamento → '+lack.join(', '):' El filamento alcanza.'):''}</div>`}).join('');
   const total=draft.reduce((a,l)=>a+l.q*precioDraft(l),0);
   const sinPrecio=[...new Set(draft.filter(l=>!precioDraft(l)).map(l=>nom(byId(S.productos,l.p))))];
-  openModal(`<h2>${pv.id?'Editar pedido':'Nuevo pedido'}</h2>${pv.copia?`<p class="muted" style="margin:-6px 0 12px">Copia del pedido de «${esc(pv.copia)}»: mismos productos, cantidades y canal. Poné el cliente; los precios son los de hoy.</p>`:''}${pv.id?'<p class="muted" style="margin:-6px 0 12px">Al guardar, el stock se reacomoda. Los productos que ya estaban conservan su precio; si cambiás el canal, se recalcula todo con los precios actuales. El estado lo podés cambiar a mano (eso no mueve el stock); si no lo tocás y falta stock, queda Pendiente.</p>':''}<div class="form">
+  openModal(`<h2>${pv.id?'Editar pedido':'Nuevo pedido'}</h2>${pv.copia?`<p class="muted" style="margin:-6px 0 12px">Copia del pedido de «${esc(pv.copia)}»: mismos productos, cantidades y canal. Poné el cliente; los precios son los de hoy.</p>`:''}${pv.id?'<p class="muted" style="margin:-6px 0 12px">Al guardar, el stock se reacomoda. Los productos que ya estaban conservan su precio; si cambiás el canal, se recalcula todo con los precios actuales. El estado lo podés cambiar a mano (eso no mueve el stock). Si no lo tocás se mantiene, salvo que falte stock: ahí vuelve a Pendiente.</p>':''}<div class="form">
     <div><label>Cliente / referencia</label><input id="pc" value="${esc(pv.c)}"></div>
     <div><label>Canal de venta</label><select id="pca" onchange="pedRead();pedModal()">${S.canales.map(c=>`<option value="${c.id}" ${c.id===pv.ca?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div>
     <div><label>Packaging de este pedido ($)</label><input id="ppk" type="number" min="0" value="${pv.pk||0}" onchange="pedRead();pedModal()"></div>

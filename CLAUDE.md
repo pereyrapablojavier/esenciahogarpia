@@ -15,7 +15,7 @@ Web app para dos usuarios (el dueño y su socia) de un emprendimiento que vende 
 - `pedidos` (guardan comisión, fijo y packaging del momento) y `pedido_items` (guardan precio_unit, costo_unit y `de_stock`). Así cambiar precios o costos después no altera el historial.
 
 ## Lógica en la base (funciones Postgres, security invoker)
-- `crear_pedido`, `editar_pedido`, `cancelar_pedido`: descuentan/devuelven stock de forma atómica. Si falta stock, el pedido queda Pendiente con `faltan` ("a producir"); si alcanza, queda Preparando. Cancelar devuelve stock solo si el estado era Pendiente o Preparando.
+- `crear_pedido`, `editar_pedido`, `cancelar_pedido`: descuentan/devuelven stock de forma atómica. Todo pedido nuevo nace Pendiente (descuenta el stock que haya; lo que falta queda en `faltan`, "a producir"). Los estados son Pendiente → Preparando → Listo para enviar → Enviado → Entregado (+ Cancelado), y se avanzan a mano. Editar un pedido conserva su estado, salvo que falte stock: ahí vuelve a Pendiente. Cancelar devuelve stock solo si el estado era Pendiente, Preparando o Listo para enviar.
 - `tomar_stock`, `devolver_stock`, `costo_producto`: un combo no tiene stock propio; su disponibilidad es el mínimo entre sus componentes (stock / cantidad), y vender un combo descuenta de cada componente. No hay combos anidados.
 - `guardar_producto` (9 argumentos) y `guardar_combo`. Queda una versión vieja de `guardar_producto` con 8 argumentos sin uso (se puede borrar con confirmación del dueño).
 - Cambios de esquema: usar migraciones y funciones con `create or replace` (evitar DROP, pide confirmación). Probar lógica de pedidos en un bloque DO que termina en `raise exception` para que haga rollback.
