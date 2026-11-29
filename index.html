@@ -64,8 +64,9 @@ tr:last-child td{border-bottom:0}
 .bar.low i{background:var(--danger)}
 .qty{display:inline-flex;align-items:center;gap:6px}
 .qty button{width:26px;height:26px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--primary);font-size:16px;line-height:1}
-input,select{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);width:100%}
-input:focus,select:focus{outline:2px solid var(--primary-soft);border-color:var(--primary)}
+textarea{resize:vertical;min-height:64px}
+input,select,textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--primary-soft);border-color:var(--primary)}
 input.n{width:92px;text-align:right}
 label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
 .form{display:grid;gap:12px;grid-template-columns:1fr 1fr}
@@ -201,7 +202,7 @@ async function load(){
     fil:pf.filter(x=>x.producto_id===p.id).map(x=>({id:x.filamento_id,g:+x.g})),
     ins:pi.filter(x=>x.producto_id===p.id).map(x=>({id:x.insumo_id,q:+x.q})),
     precios:Object.fromEntries(pr.filter(x=>x.producto_id===p.id).map(x=>[x.canal_id,+x.precio]))})).sort((a,b)=>a.id-b.id);
-  S.pedidos=ped.map(o=>({id:o.id,fecha:o.fecha,cliente:o.cliente,canal:o.canal_id,estado:o.estado,faltan:o.faltan,
+  S.pedidos=ped.map(o=>({id:o.id,fecha:o.fecha,cliente:o.cliente,descripcion:o.descripcion||'',canal:o.canal_id,estado:o.estado,faltan:o.faltan,
     com:o.comision==null?null:+o.comision,fijo:o.fijo==null?null:+o.fijo,packaging:+o.packaging||0,
     items:pit.filter(x=>x.pedido_id===o.id).map(x=>({p:x.producto_id,q:x.q,
       precio:x.precio_unit==null?null:+x.precio_unit,costo:x.costo_unit==null?null:+x.costo_unit,de:x.de_stock||0}))})).sort((a,b)=>a.id-b.id);
@@ -659,7 +660,7 @@ function saveCombo(){
 }
 
 /* ---------- Pedidos ---------- */
-const pedTexto=o=>(o.cliente+' '+(canal(o.canal)?.nombre||'')+' '+o.estado+' '+o.items.map(i=>nom(byId(S.productos,i.p))).join(' ')).toLowerCase();
+const pedTexto=o=>(o.cliente+' '+(o.descripcion||'')+' '+(canal(o.canal)?.nombre||'')+' '+o.estado+' '+o.items.map(i=>nom(byId(S.productos,i.p))).join(' ')).toLowerCase();
 const hayFiltrosPed=()=>!!(S.pq.trim()||S.pEstado!=='todos'||S.pCanal!=='todos'||S.pAt!=='todos');
 function limpiarPed(){S.pq='';S.pEstado='todos';S.pCanal='todos';S.pAt='todos';render()}
 /* Atraso: no hay fecha de entrega prometida, así que se cuenta cuántos días lleva un pedido sin entregar desde que se cargó.
@@ -683,7 +684,7 @@ function drawPed(){
   const q=S.pq.trim().toLowerCase();
   const list=[...S.pedidos].reverse().filter(o=>(S.pEstado==='todos'||o.estado===S.pEstado)&&(S.pCanal==='todos'||o.canal===S.pCanal)&&atrasoOk(o)&&(!q||pedTexto(o).includes(q)));
   $('#plist').innerHTML=`<div class="card tw">${!S.pedidos.length?vacio('Todavía no hay pedidos.'):!list.length?vacio('Ningún pedido coincide con los filtros.'):`<table><thead><tr><th>Fecha</th><th>Cliente</th><th>Canal</th><th>Productos</th><th class="r">Total</th><th class="r">Ganancia</th><th>Estado</th><th></th></tr></thead><tbody>
-  ${list.map(o=>{const g=gananciaPedido(o);const x=o.estado==='Cancelado';return `<tr style="${x?'opacity:.55':''}"><td>${o.fecha.slice(5).split('-').reverse().join('/')}${enCurso(o)&&nivelPed(o)!=='dia'?`<br><span class="tag ${nivelPed(o)==='muy'?'bad':'warn'}">hace ${diasPed(o)} días</span>`:''}</td><td>${esc(o.cliente)}</td><td>${esc(canal(o.canal)?.nombre||'—')}</td>
+  ${list.map(o=>{const g=gananciaPedido(o);const x=o.estado==='Cancelado';return `<tr style="${x?'opacity:.55':''}"><td>${o.fecha.slice(5).split('-').reverse().join('/')}${enCurso(o)&&nivelPed(o)!=='dia'?`<br><span class="tag ${nivelPed(o)==='muy'?'bad':'warn'}">hace ${diasPed(o)} días</span>`:''}</td><td>${esc(o.cliente)}${o.descripcion?`<div class="muted" style="max-width:230px;white-space:pre-wrap;word-break:break-word" title="${esc(o.descripcion)}">${esc(o.descripcion.length>110?o.descripcion.slice(0,110)+'…':o.descripcion)}</div>`:''}</td><td>${esc(canal(o.canal)?.nombre||'—')}</td>
     <td>${o.items.map(i=>`${i.q}× ${esc(nom(byId(S.productos,i.p)))}`).join('<br>')}${o.faltan?`<br><span class="tag warn">a producir: ${o.faltan}</span>`:''}${o.packaging?`<br><span class="muted">packaging ${money(o.packaging)}</span>`:''}</td>
     <td class="r" style="${x?'text-decoration:line-through':''}">${money(totalPedido(o))}${!x&&o.items.some(i=>!precioItem(o,i))?'<br><span class="tag warn">sin precio</span>':''}</td><td class="r ${x?'':g>=0?'pos':'neg'}">${x?'—':money(g)}</td>
     <td>${x?'<span class="tag bad">Cancelado</span>':`<button class="tag ${o.estado==='Entregado'?'ok':o.estado==='Enviado'?'info':o.estado==='Preparando'?'warn':''}" style="border:0;cursor:pointer" onclick="nextEstado(${o.id})" title="Click para avanzar">${o.estado} ›</button>`}</td>
@@ -709,22 +710,23 @@ function nextEstado(id){const o=byId(S.pedidos,id);if(o.estado==='Cancelado')ret
 function editPed(id){const o=byId(S.pedidos,id);
   if(o.estado==='Cancelado')return toast('Un pedido cancelado no se puede editar.');
   if(o.estado==='Enviado'||o.estado==='Entregado'){
-    openModal(`<h2>Editar pedido</h2><div class="form"><div class="full"><label>Cliente / referencia</label><input id="e1" value="${esc(o.cliente)}"></div><div class="full"><label>Packaging de este pedido ($)</label><input id="e2" type="number" min="0" value="${o.packaging||0}"></div></div>
-    <p class="muted" style="margin-top:10px">Como el pedido ya figura como ${esc(o.estado.toLowerCase())}, solo se puede cambiar el cliente y el packaging. Si hubo un error en los productos, cancelalo (el stock no se devuelve) y cargá uno nuevo.</p>
+    openModal(`<h2>Editar pedido</h2><div class="form"><div class="full"><label>Cliente / referencia</label><input id="e1" value="${esc(o.cliente)}"></div><div class="full"><label>Packaging de este pedido ($)</label><input id="e2" type="number" min="0" value="${o.packaging||0}"></div>
+    <div class="full"><label>Descripción (notas del pedido)</label><textarea id="e3" rows="3" placeholder="Dirección, aclaraciones, etc.">${esc(o.descripcion||'')}</textarea></div></div>
+    <p class="muted" style="margin-top:10px">Como el pedido ya figura como ${esc(o.estado.toLowerCase())}, solo se puede cambiar el cliente, el packaging y la descripción. Si hubo un error en los productos, cancelalo (el stock no se devuelve) y cargá uno nuevo.</p>
     <div class="acts"><button class="btn ghost" onclick="closeModal()">Cancelar</button><button class="btn" onclick="savePedCliente(${id})">Guardar</button></div>`);return}
-  draft=o.items.map(i=>({p:i.p,q:i.q}));pv={id,c:o.cliente,ca:o.canal,pk:o.packaging||0};pedModal()}
-function savePedCliente(id){const c=$('#e1').value.trim()||'Sin nombre',pk=Math.max(0,parseFloat($('#e2').value)||0);closeModal();act(()=>ok(sb.from('pedidos').update({cliente:c,packaging:pk}).eq('id',id)))}
+  draft=o.items.map(i=>({p:i.p,q:i.q}));pv={id,c:o.cliente,ca:o.canal,pk:o.packaging||0,d:o.descripcion||''};pedModal()}
+function savePedCliente(id){const c=$('#e1').value.trim()||'Sin nombre',pk=Math.max(0,parseFloat($('#e2').value)||0),d=$('#e3').value.trim();closeModal();act(()=>ok(sb.from('pedidos').update({cliente:c,packaging:pk,descripcion:d}).eq('id',id)))}
 function askCancel(id){const o=byId(S.pedidos,id);const vuelve=o.estado==='Pendiente'||o.estado==='Preparando';
   openModal(`<h2>¿Cancelar el pedido de «${esc(o.cliente)}»?</h2>
   <p class="muted">${vuelve?'Las unidades que se habían descontado del stock vuelven a stock.':'Como ya figura como '+esc(o.estado.toLowerCase())+', el stock <b>no</b> se devuelve: si el producto volvió, sumalo a mano en Stock.'}
   El pedido queda en la lista como cancelado y deja de contar en ventas y ganancia. No se puede deshacer.</p>
   <div class="acts"><button class="btn ghost" onclick="closeModal()">Volver</button><button class="btn" style="background:#b84a47" onclick="doCancel(${id})">Sí, cancelar pedido</button></div>`)}
 function doCancel(id){closeModal();act(()=>ok(sb.rpc('cancelar_pedido',{p_id:id})))}
-let draft=[];let pv={c:'',ca:'',pk:0};
+let draft=[];let pv={c:'',ca:'',pk:0,d:''};
 function newPed(){
   if(!activos().length)return toast('Primero creá al menos un producto.');
   if(!S.canales.length)return toast('No hay canales de venta cargados.');
-  draft=[{p:activos()[0].id,q:1}];pv={id:null,c:'',ca:S.canales[S.canales.length-1].id,pk:S.config.packaging||0};pedModal()}
+  draft=[{p:activos()[0].id,q:1}];pv={id:null,c:'',ca:S.canales[S.canales.length-1].id,pk:S.config.packaging||0,d:''};pedModal()}
 /* Clonar: abre un pedido nuevo con los mismos productos, cantidades, canal y packaging.
    El cliente queda vacío y los precios son los de hoy. Los productos archivados no se copian. */
 function clonarPed(id){
@@ -734,11 +736,11 @@ function clonarPed(id){
   if(!vivos.length)return toast('Ningún producto de ese pedido está disponible: todos están archivados.');
   const saltados=o.items.length-vivos.length;
   draft=vivos.map(i=>({p:i.p,q:i.q}));
-  pv={id:null,c:'',ca:canal(o.canal)?o.canal:S.canales[S.canales.length-1].id,pk:o.packaging||0,copia:o.cliente};
+  pv={id:null,c:'',ca:canal(o.canal)?o.canal:S.canales[S.canales.length-1].id,pk:o.packaging||0,d:'',copia:o.cliente};
   pedModal();
   if(saltados)toast(`${saltados} producto${saltados>1?'s':''} archivado${saltados>1?'s':''} no se copiaron.`);
 }
-function pedRead(){pv={...pv,c:$('#pc').value,ca:$('#pca').value,pk:Math.max(0,parseFloat($('#ppk').value)||0)}}
+function pedRead(){pv={...pv,c:$('#pc').value,ca:$('#pca').value,pk:Math.max(0,parseFloat($('#ppk').value)||0),d:$('#pd').value}}
 const origPed=()=>pv.id?byId(S.pedidos,pv.id):null;
 /* Al editar, las unidades que este pedido ya tenía descontadas cuentan como disponibles. */
 const deOrig=id=>(origPed()?.items.find(i=>i.p===id)?.de)||0;
@@ -761,7 +763,8 @@ function pedModal(){
   openModal(`<h2>${pv.id?'Editar pedido':'Nuevo pedido'}</h2>${pv.copia?`<p class="muted" style="margin:-6px 0 12px">Copia del pedido de «${esc(pv.copia)}»: mismos productos, cantidades y canal. Poné el cliente; los precios son los de hoy.</p>`:''}${pv.id?'<p class="muted" style="margin:-6px 0 12px">Al guardar, el stock se reacomoda. Los productos que ya estaban conservan su precio; si cambiás el canal, se recalcula todo con los precios actuales.</p>':''}<div class="form">
     <div><label>Cliente / referencia</label><input id="pc" value="${esc(pv.c)}"></div>
     <div><label>Canal de venta</label><select id="pca" onchange="pedRead();pedModal()">${S.canales.map(c=>`<option value="${c.id}" ${c.id===pv.ca?'selected':''}>${esc(c.nombre)}</option>`).join('')}</select></div>
-    <div><label>Packaging de este pedido ($)</label><input id="ppk" type="number" min="0" value="${pv.pk||0}" onchange="pedRead();pedModal()"></div></div>
+    <div><label>Packaging de este pedido ($)</label><input id="ppk" type="number" min="0" value="${pv.pk||0}" onchange="pedRead();pedModal()"></div>
+    <div class="full"><label>Descripción (notas del pedido)</label><textarea id="pd" rows="3" placeholder="Dirección, aclaraciones, fecha de entrega, etc.">${esc(pv.d||'')}</textarea></div></div>
     <div style="margin-top:14px"><label>Productos</label>
     ${draft.map((l,ix)=>`<div class="line">${picker(opcionesProd().map(p=>({v:p.id,t:nom(p)+(p.activo?'':' (archivado)'),s:`${disp(p)} ${p.esCombo?'posibles':'listos'}`})),l.p,`onchange="pedRead();draft[${ix}].p=+this.value;pedModal()"`)}
       <input type="number" min="1" value="${l.q}" onchange="pedRead();draft[${ix}].q=Math.max(1,parseInt(this.value)||1);pedModal()"><button class="rm" onclick="pedRead();draft.splice(${ix},1);if(!draft.length)draft.push({p:activos()[0].id,q:1});pedModal()">×</button></div>`).join('')}
@@ -778,12 +781,12 @@ function savePed(){
   pedRead();
   const merged=Object.values(draft.reduce((m,l)=>{m[l.p]=m[l.p]?{p:l.p,q:m[l.p].q+l.q}:{...l};return m},{}));
   closeModal();S.view='pedidos';
-  const pk=pv.pk||0,id0=pv.id;
+  const pk=pv.pk||0,id0=pv.id,desc=(pv.d||'').trim();
   act(async()=>{
     let id=id0;
     if(id0)await ok(sb.rpc('editar_pedido',{p_id:id0,p_cliente:pv.c,p_canal:pv.ca,p_items:merged}));
     else id=await ok(sb.rpc('crear_pedido',{p_cliente:pv.c,p_canal:pv.ca,p_items:merged}));
-    await ok(sb.from('pedidos').update({packaging:pk}).eq('id',id));
+    await ok(sb.from('pedidos').update({packaging:pk,descripcion:desc}).eq('id',id));
   });
 }
 
@@ -836,7 +839,7 @@ function exportarExcel(){
     if(p.esCombo)f.Componentes=p.comps.map(c=>c.q+'× '+nom(byId(S.productos,c.p))).join(' + ');
     S.canales.forEach(c=>{const pr=p.precios[c.id]||0;f['Precio '+c.nombre]=pr;f['Margen % '+c.nombre]=pr?Math.round((neto(c,pr)-costo(p))/pr*100):''});
     return f}));
-  add('Pedidos',S.pedidos.map(o=>({Número:o.id,Fecha:o.fecha,Cliente:o.cliente,Canal:canal(o.canal)?.nombre||'',Estado:o.estado,
+  add('Pedidos',S.pedidos.map(o=>({Número:o.id,Fecha:o.fecha,Cliente:o.cliente,Canal:canal(o.canal)?.nombre||'',Estado:o.estado,Descripción:o.descripcion||'',
     'A producir':o.faltan||0,Total:Math.round(totalPedido(o)),Packaging:o.packaging||0,'Ganancia':o.estado==='Cancelado'?0:Math.round(gananciaPedido(o))})));
   add('Detalle de pedidos',S.pedidos.flatMap(o=>o.items.map(i=>({Pedido:o.id,Fecha:o.fecha,Cliente:o.cliente,Canal:canal(o.canal)?.nombre||'',Estado:o.estado,
     Producto:nom(byId(S.productos,i.p)),Cantidad:i.q,'Precio unitario':Math.round(precioItem(o,i)),'Costo unitario':Math.round(costoItem(i)),
