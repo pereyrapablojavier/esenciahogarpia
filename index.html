@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PIA · Esencia Hogar — Gestión</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%236e6043%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2746%27%20font-size%3D%2740%27%20font-family%3D%27Arial%2CHelvetica%2Csans-serif%27%20font-weight%3D%27700%27%20text-anchor%3D%27middle%27%20fill%3D%27%23efe9dc%27%3EP%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6e6043">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PIA">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Niramit:wght@400;500;600;700&family=Rubik:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -92,7 +99,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
   .links .lt,.links a span{display:none}
   .links a{padding:8px 10px;border-radius:10px}
   nav button{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px;text-align:center;justify-content:center;width:auto}
-  main{padding:18px 14px 90px}
+  main{padding:54px 14px 90px}
   .two{grid-template-columns:1fr}
   .form{grid-template-columns:1fr}
 }
@@ -114,7 +121,8 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
 #toast.on{opacity:1}
 .foot button{margin-top:8px}
 #out{display:none;position:fixed;top:10px;right:12px;z-index:9}
-@media(max-width:820px){#out{display:block}}
+@media(max-width:820px){#out{display:flex;gap:6px}}
+.inst{display:none}
 .qn{width:84px;text-align:center;padding:5px 6px}
 .tagc{border:1px solid var(--line);background:#fff;color:var(--gray);border-radius:99px;padding:3px 11px;font-size:12px;cursor:pointer;font-family:inherit}
 .tagc.on{background:var(--primary);border-color:var(--primary);color:#fff}
@@ -157,11 +165,11 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
       <a href="https://www.instagram.com/esencia.hogar.pia/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
       <a href="https://esenciahogarpia.mitiendanube.com/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg><span>Tienda Nube</span></a>
     </div>
-    <div class="foot"><span id="who"></span><br><button class="btn ghost sm" onclick="salir()">Salir</button><div class="ver" style="margin-top:8px;font-size:11px"></div></div>
+    <div class="foot"><span id="who"></span><br><button class="btn sm inst" onclick="instalar()" title="Instalar PIA como aplicación">Instalar app</button> <button class="btn ghost sm" onclick="salir()">Salir</button><div class="ver" style="margin-top:8px;font-size:11px"></div></div>
   </aside>
   <main id="main"></main>
 </div>
-<button class="btn ghost sm" id="out" onclick="salir()">Salir</button>
+<div id="out"><button class="btn sm inst" onclick="instalar()">Instalar app</button><button class="btn ghost sm" onclick="salir()">Salir</button></div>
 <div id="nueva" style="display:none"><span>Hay una versión nueva de PIA.</span><button class="btn sm" onclick="location.href=location.pathname+'?v='+Date.now()+location.hash">Actualizar</button></div>
 <div class="modal" id="modal"><div class="box" id="box"></div></div>
 <div id="toast"></div>
@@ -173,7 +181,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
    de acceso (RLS) de la base, que solo dejan entrar a los correos autorizados. */
 /* Versión de esta copia de la app. Subirla en cada publicación: así los navegadores con una copia vieja
    guardada se dan cuenta y muestran el aviso "Hay una versión nueva". */
-const APP_VERSION='2026-12-01.1';
+const APP_VERSION='2026-12-02.1';
 document.querySelectorAll('.ver').forEach(e=>e.textContent='Versión '+APP_VERSION);
 async function chequearVersion(){
   try{
@@ -183,6 +191,32 @@ async function chequearVersion(){
   }catch(e){}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)chequearVersion()});
+/* ---------- Instalar como app (PWA) ----------
+   Chrome y Edge (compu y Android) avisan con "beforeinstallprompt" y se instala con un clic.
+   Safari (iPhone, iPad y Mac) no tiene ese aviso: se muestra una guía de pasos. El botón se oculta si ya está instalada. */
+let instPrompt=null;
+const esStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const esIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const esSafariMac=()=>!esIOS()&&/safari/i.test(navigator.userAgent)&&!/chrome|chromium|crios|fxios|edg|android/i.test(navigator.userAgent);
+function actualizarInstalar(){
+  const ver=!esStandalone()&&(!!instPrompt||esIOS()||esSafariMac());
+  document.querySelectorAll('.inst').forEach(b=>b.style.display=ver?'inline-block':'none');
+}
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();instPrompt=e;actualizarInstalar()});
+window.addEventListener('appinstalled',()=>{instPrompt=null;actualizarInstalar();toast('Listo: PIA quedó instalada.')});
+async function instalar(){
+  if(instPrompt){
+    const p=instPrompt;instPrompt=null;
+    try{p.prompt();await p.userChoice}catch(e){}
+    return actualizarInstalar();
+  }
+  const pasos=esIOS()
+    ?'<ol style="line-height:1.7;padding-left:20px;margin:0"><li>Abrí esta página en <b>Safari</b> (en otro navegador no se puede instalar).</li><li>Tocá el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).</li><li>Elegí <b>Agregar a pantalla de inicio</b> y confirmá con <b>Agregar</b>.</li></ol>'
+    :'<ol style="line-height:1.7;padding-left:20px;margin:0"><li>En el menú de Safari tocá <b>Archivo</b>.</li><li>Elegí <b>Agregar al Dock</b> y confirmá.</li></ol>';
+  openModal(`<h2>Instalar PIA</h2><p class="muted" style="margin-bottom:10px">Queda como una app más, con su ícono, y se abre sin la barra del navegador.</p>${pasos}<div class="acts"><button class="btn" onclick="closeModal()">Entendido</button></div>`);
+}
+actualizarInstalar();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 const SUPABASE_URL='https://omsqeklrbstoirljrhjb.supabase.co';
 const SUPABASE_KEY='sb_publishable_vzXjLm2Y152Gk2F1rjMD-Q_AJVKVd_m';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);

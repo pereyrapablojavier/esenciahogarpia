@@ -31,7 +31,8 @@ Web app para dos usuarios (el dueño y su socia) de un emprendimiento que vende 
 - Pruebas rápidas con un DOM simulado en Node (stubs de `supabase`, `document`, `window`) que cargan el script y llaman `render()`.
 - Publicar: `git add`, `git commit`, `git push origin main`. Después de un deploy, recargar con Ctrl+F5.
 - **Subir `APP_VERSION`** (constante al principio del script de `index.html`) en cada publicación: se muestra como "Versión ..." en el menú y en el login, y los navegadores con una copia vieja guardada muestran el aviso "Hay una versión nueva" al comparar con la publicada. Para saber qué copia ve el usuario, pedirle que lea esa etiqueta.
-- Los archivos de la app van en la raíz del repo (`index.html`, `logo.png`). El estado "Listo para enviar" está entre Preparando y Enviado; `pedidos.descripcion` es texto libre.
+- App instalable (PWA): `manifest.json`, `sw.js` (service worker mínimo que NO cachea nada, a propósito, para no servir versiones viejas), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` y `apple-touch-icon.png`. El botón "Instalar app" (clase `.inst`, menú lateral y barra superior del celular) usa `beforeinstallprompt` en Chrome/Edge y una guía de pasos en Safari (iPhone/Mac); se oculta si ya está instalada. Los íconos son la "P" crema sobre marrón (se regeneran con Pillow).
+- Los archivos de la app van en la raíz del repo (`index.html`, `logo.png`, los de la PWA). El estado "Listo para enviar" está entre Preparando y Enviado; `pedidos.descripcion` es texto libre.
 
 ## Pendiente / ideas
 - Las comisiones de los canales (Mercado Libre 14% + $1500, Tienda Nube 3,5%, Instagram 0) son valores de ejemplo: el dueño debe poner las reales en Precios.
