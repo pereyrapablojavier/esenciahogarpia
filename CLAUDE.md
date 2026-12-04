@@ -24,6 +24,7 @@ Web app para dos usuarios (el dueño y su socia) de un emprendimiento que vende 
 - Estado global `S`; `act(fn)` ejecuta, recarga con `load()` y vuelve a pintar con `render()`; `ok(promise)` lanza error si Supabase devuelve error.
 - Funciones útiles: `nom(p)`, `activos()`, `costo(p)` (incluye combos), `stockEff(p)`, `neto`, `gananciaPedido` (resta el packaging del pedido), `openModal/closeModal`, `toast`.
 - Los buscadores redibujan solo la lista (`drawProds`, `drawArch`, `drawStock`, `drawPed`, `drawPrecios`) para no perder el foco al escribir.
+- Los selectores de producto, filamento e insumo son `picker(items,cur,attrs)`: un `<select>` oculto + un `<input>` de búsqueda por fila. **Al leer una fila del DOM (recetas, combos) usar `input[type=number]`, nunca `input` a secas**: tomaba el buscador y los gramos/cantidades se leían siempre como 0/1 (así se perdían recetas y cantidades de combos). Un filamento se muestra siempre con `nomFil(f)` (marca · material · color).
 - Estética de la marca: colores #6e6043 / #9b9a9a / crema, tipografías Niramit y Rubik.
 
 ## Probar y publicar
