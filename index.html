@@ -1,7 +1,15 @@
 <!DOCTYPE html>
+<!--
+  PIA · Esencia Hogar — aplicación de gestión.
+  © 2026 Esencia Hogar PIA. Todos los derechos reservados.
+  Este software y su contenido son propiedad exclusiva de su titular. Queda prohibida su copia, modificación,
+  distribución o uso sin autorización escrita (ver el archivo LICENSE).
+-->
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="author" content="Esencia Hogar PIA">
+<meta name="copyright" content="© 2026 Esencia Hogar PIA. Todos los derechos reservados.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PIA · Esencia Hogar — Gestión</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%236e6043%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2746%27%20font-size%3D%2740%27%20font-family%3D%27Arial%2CHelvetica%2Csans-serif%27%20font-weight%3D%27700%27%20text-anchor%3D%27middle%27%20fill%3D%27%23efe9dc%27%3EP%3C/text%3E%3C/svg%3E">
@@ -117,6 +125,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
 #nueva{position:fixed;top:0;left:0;right:0;z-index:50;background:var(--primary-dark);color:#fff;align-items:center;justify-content:center;gap:12px;padding:8px 12px;font-size:14px}
 #nueva .btn{background:#fff;color:var(--primary-dark)}
 .ver{color:var(--gray)}
+.legal{margin-top:32px;padding-top:14px;border-top:1px solid var(--line);font-size:12px;line-height:1.5;color:var(--gray);text-align:center}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--primary-dark);color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30;max-width:92vw}
 #toast.on{opacity:1}
 .foot button{margin-top:8px}
@@ -171,6 +180,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
     <button class="btn" id="lb" onclick="entrar()">Ingresar</button>
     <div id="lerr"></div>
     <div class="muted ver" style="margin-top:14px;font-size:11px"></div>
+    <div class="muted" style="margin-top:6px;font-size:11px;line-height:1.4">© 2026 Esencia Hogar PIA.<br>Todos los derechos reservados.</div>
   </div>
 </div>
 <div class="app" id="app" style="display:none">
@@ -199,7 +209,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
    de acceso (RLS) de la base, que solo dejan entrar a los correos autorizados. */
 /* Versión de esta copia de la app. Subirla en cada publicación: así los navegadores con una copia vieja
    guardada se dan cuenta y muestran el aviso "Hay una versión nueva". */
-const APP_VERSION='2026-12-05.4';
+const APP_VERSION='2026-12-05.5';
 document.querySelectorAll('.ver').forEach(e=>e.textContent='Versión '+APP_VERSION);
 async function chequearVersion(){
   try{
@@ -327,7 +337,9 @@ const ICON={
 const VIEWS=[['panel','Panel'],['stock','Stock'],['productos','Productos'],['pedidos','Pedidos'],['ventas','Ventas'],['precios','Precios']];
 function drawNav(){$('#nav').innerHTML=VIEWS.map(([k,n])=>`<button class="${S.view===k?'on':''}" onclick="go('${k}')">${ICON[k]}<span>${n}</span></button>`).join('')}
 function go(v){S.view=v;location.hash=v;render()}
-function render(){drawNav();$('#who').textContent=S.email;({panel:vPanel,stock:vStock,productos:vProductos,pedidos:vPedidos,ventas:vVentas,precios:vPrecios})[S.view]();window.scrollTo(0,0)}
+/* Pie con los derechos de autor: se agrega al final de cada pantalla. */
+const LEGAL='<div class="legal">© 2026 Esencia Hogar PIA · Todos los derechos reservados.<br>Aplicación de uso privado: queda prohibida su copia o reproducción sin autorización del titular.</div>';
+function render(){drawNav();$('#who').textContent=S.email;({panel:vPanel,stock:vStock,productos:vProductos,pedidos:vPedidos,ventas:vVentas,precios:vPrecios})[S.view]();$('#main').insertAdjacentHTML('beforeend',LEGAL);window.scrollTo(0,0)}
 const vacio=t=>`<div class="muted" style="padding:14px 4px">${t}</div>`;
 
 /* ---------- Panel ---------- */
