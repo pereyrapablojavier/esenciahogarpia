@@ -47,6 +47,9 @@ nav button.on{background:var(--primary);color:#fff}
 .links a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;color:var(--gray);font-size:15px;text-decoration:none}
 .links a svg{width:20px;height:20px;flex:none}
 .links a:hover{background:var(--primary-soft);color:var(--primary)}
+.links a.off{opacity:.6;cursor:not-allowed}
+.links a.off:hover{background:none;color:var(--gray)}
+.pronto{font-style:normal;font-size:10px;background:var(--primary-soft);color:var(--primary);padding:1px 7px;border-radius:99px;margin-left:4px}
 .foot{margin-top:auto;font-size:12px;color:var(--gray);padding:10px}
 main{padding:28px 32px 60px;max-width:1150px;width:100%}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:20px}
@@ -192,7 +195,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
       <div class="lt">Mis links</div>
       <a href="https://www.instagram.com/esencia.hogar.pia/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1" fill="currentColor" stroke="none"/></svg><span>Instagram</span></a>
       <a href="https://esenciahogarpia.mitiendanube.com/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 016 0v2"/></svg><span>Tienda Nube</span></a>
-      <a id="lnkML" href="#" target="_blank" rel="noopener noreferrer" style="display:none"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.6-5h14.8L21 9"/><path d="M4.5 9v11h15V9"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/></svg><span>Mercado Libre</span></a>
+      <a id="lnkML" href="#" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.6-5h14.8L21 9"/><path d="M4.5 9v11h15V9"/><path d="M3 9a3 3 0 006 0 3 3 0 006 0 3 3 0 006 0"/></svg><span>Mercado Libre</span></a>
       <a href="https://www.tiktok.com/@esencia.hogar.pia" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.1 4.3 5 4.6"/></svg><span>TikTok</span></a>
     </div>
     <div class="foot"><span id="who"></span><br><button class="btn sm inst" onclick="instalar()" title="Instalar PIA como aplicación">Instalar app</button> <button class="btn ghost sm" onclick="salir()">Salir</button><div class="ver" style="margin-top:8px;font-size:11px"></div></div>
@@ -211,7 +214,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
    de acceso (RLS) de la base, que solo dejan entrar a los correos autorizados. */
 /* Versión de esta copia de la app. Subirla en cada publicación: así los navegadores con una copia vieja
    guardada se dan cuenta y muestran el aviso "Hay una versión nueva". */
-const APP_VERSION='2026-12-05.6';
+const APP_VERSION='2026-12-05.7';
 document.querySelectorAll('.ver').forEach(e=>e.textContent='Versión '+APP_VERSION);
 async function chequearVersion(){
   try{
@@ -295,10 +298,16 @@ const nom=p=>p?p.nombre+(p.variante?' · '+p.variante:''):'?';
 const nomFil=f=>f?[f.marca,f.material,f.color].filter(Boolean).join(' · '):'?';
 /* Link de la imagen del producto: solo se usa si empieza con http(s). */
 const urlOk=u=>/^https?:\/\/[^\s"'<>]+$/i.test(String(u||'').trim());
-/* Link a la cuenta de Mercado Libre. Mientras esté vacío, el acceso del panel queda escondido.
+/* Link a la cuenta de Mercado Libre. Mientras esté vacío, el acceso del panel se ve deshabilitado ("pronto").
    Cuando exista la cuenta, pegar acá la dirección completa (https://...) y subir APP_VERSION. */
 const URL_MERCADO_LIBRE='';
-(()=>{const a=document.getElementById('lnkML');if(a&&urlOk(URL_MERCADO_LIBRE)){a.href=URL_MERCADO_LIBRE.trim();a.style.display=''}})();
+(()=>{
+  const a=document.getElementById('lnkML');if(!a)return;
+  if(urlOk(URL_MERCADO_LIBRE)){a.href=URL_MERCADO_LIBRE.trim();return}
+  a.removeAttribute('href');a.classList.add('off');a.title='Todavía no hay link de Mercado Libre';a.setAttribute('aria-disabled','true');
+  a.querySelector('span').insertAdjacentHTML('beforeend',' <em class="pronto">pronto</em>');
+  a.addEventListener('click',e=>{e.preventDefault();toast('Todavía no cargamos el link de Mercado Libre.')});
+})();
 const linkFoto=p=>p&&urlOk(p.imagen)?` · <a href="${esc(p.imagen.trim())}" target="_blank" rel="noopener noreferrer">Ver foto ↗</a>`:'';
 
 /* ---------- Cálculos ---------- */
