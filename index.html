@@ -141,6 +141,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
 .pki:hover,.pki.hl{background:var(--primary-soft)}
 .pki.on{font-weight:600;color:var(--primary)}
 .pkn{padding:8px;color:var(--gray);font-size:13px}
+.muted a,label a{color:var(--primary);text-decoration:underline}
 .sv-t td.r{white-space:nowrap}
 .sv-t td:first-child{min-width:140px}
 .sv-u{display:none}
@@ -197,7 +198,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
    de acceso (RLS) de la base, que solo dejan entrar a los correos autorizados. */
 /* Versión de esta copia de la app. Subirla en cada publicación: así los navegadores con una copia vieja
    guardada se dan cuenta y muestran el aviso "Hay una versión nueva". */
-const APP_VERSION='2026-12-05.1';
+const APP_VERSION='2026-12-05.2';
 document.querySelectorAll('.ver').forEach(e=>e.textContent='Versión '+APP_VERSION);
 async function chequearVersion(){
   try{
@@ -265,7 +266,7 @@ async function load(){
   S.canales=can.map(c=>({id:c.id,nombre:c.nombre,com:+c.comision,fijo:+c.fijo}));
   S.filamentos=fil.map(f=>({id:f.id,marca:f.marca,material:f.material,color:f.color,hex:f.hex,costoKg:+f.costo_kg,rollo:+f.rollo,resta:+f.resta})).sort((a,b)=>a.id-b.id);
   S.insumos=ins.map(i=>({id:i.id,nombre:i.nombre,cat:i.cat,un:i.un,cant:+i.cant,min:+i.min,costo:+i.costo})).sort((a,b)=>a.id-b.id);
-  S.productos=pro.map(p=>({id:p.id,nombre:p.nombre,linea:p.linea,horas:+p.horas,directo:+p.directo,stock:p.stock,activo:p.activo!==false,variante:p.variante||'',tags:p.tags||[],esCombo:!!p.es_combo,
+  S.productos=pro.map(p=>({id:p.id,nombre:p.nombre,linea:p.linea,horas:+p.horas,directo:+p.directo,stock:p.stock,activo:p.activo!==false,variante:p.variante||'',imagen:p.imagen_url||'',tags:p.tags||[],esCombo:!!p.es_combo,
     comps:cco.filter(x=>x.combo_id===p.id).map(x=>({p:x.producto_id,q:x.q})),
     fil:pf.filter(x=>x.producto_id===p.id).map(x=>({id:x.filamento_id,g:+x.g})),
     ins:pi.filter(x=>x.producto_id===p.id).map(x=>({id:x.insumo_id,q:+x.q})),
@@ -279,6 +280,9 @@ const activos=()=>S.productos.filter(p=>p.activo);
 const nom=p=>p?p.nombre+(p.variante?' · '+p.variante:''):'?';
 /* Nombre completo de un filamento: marca · material · color (hay colores repetidos de distintas marcas). */
 const nomFil=f=>f?[f.marca,f.material,f.color].filter(Boolean).join(' · '):'?';
+/* Link de la imagen del producto: solo se usa si empieza con http(s). */
+const urlOk=u=>/^https?:\/\/[^\s"'<>]+$/i.test(String(u||'').trim());
+const linkFoto=p=>p&&urlOk(p.imagen)?` · <a href="${esc(p.imagen.trim())}" target="_blank" rel="noopener noreferrer">Ver foto ↗</a>`:'';
 
 /* ---------- Cálculos ---------- */
 /* Un combo no tiene stock propio: alcanza para tantas unidades como permita su componente más escaso. */
@@ -511,11 +515,11 @@ function famCard(nombre,vs){
   return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px"><h3>${esc(nombre)}</h3><span class="tag">${vs[0].linea}</span></div>
     ${tags.length?`<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">${tags.map(t=>`<button class="tagc" onclick="filtroTag('${esc(t)}')">#${esc(t)}</button>`).join('')}</div>`:''}
     ${vs.map(p=>{
-      if(p.esCombo)return `<div class="alert" style="align-items:center;gap:10px"><div style="flex:1;min-width:0"><b>${esc(p.variante||'Combo')}</b><div class="muted">${p.comps.map(c=>c.q+'× '+esc(nom(byId(S.productos,c.p)))).join(' + ')}${p.directo?' · extra '+money(p.directo):''}</div></div>
+      if(p.esCombo)return `<div class="alert" style="align-items:center;gap:10px"><div style="flex:1;min-width:0"><b>${esc(p.variante||'Combo')}</b><div class="muted">${p.comps.map(c=>c.q+'× '+esc(nom(byId(S.productos,c.p)))).join(' + ')}${p.directo?' · extra '+money(p.directo):''}${linkFoto(p)}</div></div>
       <div class="r" style="white-space:nowrap"><div class="muted">${stockEff(p)} u. posibles</div><b>${money(costo(p))}</b></div>
       <button class="btn ghost sm" onclick="editCombo(${p.id})">Editar</button></div>`;
       const det=[...p.fil.map(x=>`${x.g} g ${esc(nomFil(byId(S.filamentos,x.id)))}`),p.horas?`${p.horas} h`:null,...p.ins.map(x=>{const i=byId(S.insumos,x.id);return `${x.q} ${esc(i?.un||'')} ${esc((i?.nombre||'?').toLowerCase())}`}),p.directo?`directo ${money(p.directo)}`:null].filter(Boolean);
-      return `<div class="alert" style="align-items:center;gap:10px"><div style="flex:1;min-width:0"><b>${esc(p.variante||'Única')}</b><div class="muted">${det.join(' · ')||'sin receta'}</div></div>
+      return `<div class="alert" style="align-items:center;gap:10px"><div style="flex:1;min-width:0"><b>${esc(p.variante||'Única')}</b><div class="muted">${det.join(' · ')||'sin receta'}${linkFoto(p)}</div></div>
       <div class="r" style="white-space:nowrap"><div class="muted">${p.stock} u. listas</div><b>${money(costo(p))}</b></div>
       <button class="btn ghost sm" onclick="editProd(${p.id})">Editar</button></div>`}).join('')}
     <div style="margin-top:10px"><button class="btn ghost sm" onclick="${vs[0].esCombo?'newVarianteCombo':'newVariante'}(${vs[0].id})">+ variante</button></div></div>`;
@@ -602,7 +606,7 @@ function restaurar(id){const p=byId(S.productos,id);
 let dp={id:null,fil:[],ins:[],v:{}};
 function newProd(){dp={id:null,tags:[],fil:[],ins:[],v:{}};prodModal()}
 function editProd(id){const p=byId(S.productos,id);
-  dp={id,tags:[...p.tags],fil:p.fil.map(x=>({...x})),ins:p.ins.map(x=>({...x})),v:{nombre:p.nombre,variante:p.variante,linea:p.linea,stock:p.stock,horas:p.horas,directo:p.directo}};prodModal()}
+  dp={id,tags:[...p.tags],fil:p.fil.map(x=>({...x})),ins:p.ins.map(x=>({...x})),v:{nombre:p.nombre,variante:p.variante,linea:p.linea,stock:p.stock,horas:p.horas,directo:p.directo,imagen:p.imagen}};prodModal()}
 /* Nueva variante: arranca con la receta y los precios de la variante de origen, para solo ajustar lo que cambia. */
 function newVariante(id){const p=byId(S.productos,id);
   dp={id:null,copia:p.precios,tags:[...p.tags],fil:p.fil.map(x=>({...x})),ins:p.ins.map(x=>({...x})),v:{nombre:p.nombre,variante:'',linea:p.linea,stock:STOCK_INICIAL,horas:p.horas,directo:p.directo}};prodModal()}
@@ -614,7 +618,7 @@ function doArchive(id){closeModal();act(()=>ok(sb.from('productos').update({acti
 function toggleTag(i){readProd();const t=dp.known[i];dp.tags=dp.tags.includes(t)?dp.tags.filter(x=>x!==t):[...dp.tags,t];prodModal()}
 function addTag(){readProd();const t=normTag($('#p8').value);if(t&&!dp.tags.includes(t))dp.tags=[...dp.tags,t];prodModal()}
 function readProd(){
-  dp.v={nombre:$('#p1').value,variante:$('#p4').value,linea:$('#p2').value,stock:dp.id?dp.v.stock:$('#p3').value,horas:$('#p6').value,directo:$('#p7').value};
+  dp.v={nombre:$('#p1').value,variante:$('#p4').value,linea:$('#p2').value,stock:dp.id?dp.v.stock:$('#p3').value,horas:$('#p6').value,directo:$('#p7').value,imagen:$('#p9').value};
   /* Ojo: cada fila tiene también el cuadro de búsqueda del selector (un <input> de texto), por eso se lee el de tipo número. */
   dp.fil=[...document.querySelectorAll('.lf')].map(r=>({id:+r.querySelector('select').value,g:parseFloat(r.querySelector('input[type=number]').value)||0}));
   dp.ins=[...document.querySelectorAll('.li')].map(r=>({id:+r.querySelector('select').value,q:parseFloat(r.querySelector('input[type=number]').value)||0}));
@@ -629,7 +633,8 @@ function prodModal(){
   <div><label>Línea</label><select id="p2">${['3D','Cerámica','Aromas','Otros'].map(l=>`<option ${v.linea===l?'selected':''}>${l}</option>`).join('')}</select></div>
   ${dp.id?`<div><label>Unidades listas</label><div class="muted" style="padding:9px 2px">${v.stock} · se ajusta en Stock</div><input id="p3" type="hidden" value="${v.stock}"></div>`:`<div><label>Unidades listas</label><input id="p3" type="number" value="${v.stock!==undefined&&v.stock!==''?v.stock:STOCK_INICIAL}"></div>`}
   <div><label>Horas de impresión</label><input id="p6" type="number" step="0.5" value="${v.horas||0}"></div>
-  <div><label>Costo directo ($) · arcilla, cera, etc.</label><input id="p7" type="number" value="${v.directo||0}"></div></div>
+  <div><label>Costo directo ($) · arcilla, cera, etc.</label><input id="p7" type="number" value="${v.directo||0}"></div>
+  <div class="full"><label>Link de la imagen (opcional)${urlOk(v.imagen)?` · <a href="${esc(String(v.imagen).trim())}" target="_blank" rel="noopener noreferrer">Ver foto ↗</a>`:''}</label><input id="p9" type="url" inputmode="url" value="${esc(v.imagen||'')}" placeholder="https://..."></div></div>
   <div style="margin-top:14px"><label>Filamentos (gramos por unidad)</label>
   ${dp.fil.map((l,ix)=>`<div class="line lf">${picker(itemsF,l.id)}<input type="number" min="0" value="${l.g}" placeholder="g"><button class="rm" onclick="readProd();dp.fil.splice(${ix},1);prodModal()">×</button></div>`).join('')}
   ${S.filamentos.length?`<button class="btn ghost sm" onclick="readProd();dp.fil.push({id:${S.filamentos[0].id},g:0});prodModal()">+ filamento</button>`:'<span class="muted">Cargá filamentos en Stock para usarlos acá.</span>'}</div>
@@ -655,6 +660,8 @@ function addProd(){
     if(hermanos.length&&!variante)return toast('Ya hay un producto con ese nombre: indicá la variante (color, tamaño...).');
     if(hermanos.some(x=>(x.variante||'').trim().toLowerCase()===variante.toLowerCase()))return toast('Ya existe esa variante de «'+nombre+'».');
   }
+  const imagen=String(v.imagen||'').trim();
+  if(imagen&&!urlOk(imagen))return toast('El link de la imagen tiene que empezar con http:// o https://');
   if(dp.fil.some(x=>!(x.g>0)))return toast('Poné los gramos de cada filamento (o sacá la línea con la ×).');
   if(dp.ins.some(x=>!(x.q>0)))return toast('Poné la cantidad de cada insumo (o sacá la línea con la ×).');
   const fil=dp.fil.map(x=>({id:x.id,g:x.g})),ins=dp.ins.map(x=>({id:x.id,q:x.q}));
@@ -667,6 +674,7 @@ function addProd(){
     // Si se cambió el nombre, se renombran también las demás variantes de la familia.
     if(viejo&&viejo!==nombre)await ok(sb.from('productos').update({nombre}).eq('nombre',viejo));
     await ok(sb.from('productos').update({tags}).eq('nombre',nombre));   // los tags valen para toda la familia
+    await ok(sb.from('productos').update({imagen_url:imagen}).eq('id',id));   // el link de la imagen es de esta variante
     if(copia)await ok(sb.from('precios').upsert(Object.entries(copia).map(([c,p])=>({producto_id:id,canal_id:c,precio:p})),{onConflict:'producto_id,canal_id'}));
   });
 }
@@ -678,12 +686,12 @@ const simplesAct=()=>activos().filter(p=>!p.esCombo);
 function newCombo(){
   if(!simplesAct().length)return toast('Primero creá productos para poder armar un combo.');
   dc={id:null,nombre:'',variante:'',directo:0,comps:[{p:simplesAct()[0].id,q:1},{p:simplesAct()[Math.min(1,simplesAct().length-1)].id,q:1}],tags:[],precios:{}};comboModal()}
-function editCombo(id){const p=byId(S.productos,id);dc={id,nombre:p.nombre,variante:p.variante,directo:p.directo,comps:p.comps.map(c=>({...c})),tags:[...p.tags],precios:{...p.precios}};comboModal()}
+function editCombo(id){const p=byId(S.productos,id);dc={id,nombre:p.nombre,variante:p.variante,imagen:p.imagen,directo:p.directo,comps:p.comps.map(c=>({...c})),tags:[...p.tags],precios:{...p.precios}};comboModal()}
 /* Nueva variante de un combo: arranca con los productos, el extra, los tags y los precios del combo de origen. */
 function newVarianteCombo(id){const p=byId(S.productos,id);dc={id:null,nombre:p.nombre,variante:'',directo:p.directo,comps:p.comps.map(c=>({...c})),tags:[...p.tags],precios:{...p.precios},nueva:true};comboModal()}
 function comboRead(){
   dc.precios={...dc.precios};document.querySelectorAll('.cp').forEach(i=>dc.precios[i.dataset.c]=Math.max(0,parseFloat(i.value)||0));
-  dc.nombre=$('#c1').value;dc.variante=$('#c3').value;dc.directo=parseFloat($('#c2').value)||0;
+  dc.nombre=$('#c1').value;dc.variante=$('#c3').value;dc.imagen=$('#c9').value;dc.directo=parseFloat($('#c2').value)||0;
   dc.comps=[...document.querySelectorAll('.lc')].map(r=>({p:+r.querySelector('select').value,q:Math.max(1,parseInt(r.querySelector('input[type=number]').value)||1)}));
 }
 function comboToggleTag(i){comboRead();const t=dc.known[i];dc.tags=dc.tags.includes(t)?dc.tags.filter(x=>x!==t):[...dc.tags,t];comboModal()}
@@ -697,7 +705,8 @@ function comboModal(){
   openModal(`<h2>${dc.id?'Editar combo':dc.nueva?'Nueva variante de combo':'Nuevo combo'}</h2><div class="form">
     <div class="full"><label>Nombre del combo</label><input id="c1" value="${esc(dc.nombre)}" placeholder="Ej: Pack Navidad"></div>
     <div class="full"><label>Variante (color, tamaño...) · dejalo vacío si no tiene variantes</label><input id="c3" value="${esc(dc.variante||'')}" placeholder="Ej: Rosa / Grande"></div>
-    <div class="full"><label>Costo extra ($) · caja, packaging, etc. (opcional)</label><input id="c2" type="number" min="0" value="${dc.directo||0}" onchange="comboRead();comboModal()"></div></div>
+    <div class="full"><label>Costo extra ($) · caja, packaging, etc. (opcional)</label><input id="c2" type="number" min="0" value="${dc.directo||0}" onchange="comboRead();comboModal()"></div>
+    <div class="full"><label>Link de la imagen (opcional)${urlOk(dc.imagen)?` · <a href="${esc(String(dc.imagen).trim())}" target="_blank" rel="noopener noreferrer">Ver foto ↗</a>`:''}</label><input id="c9" type="url" inputmode="url" value="${esc(dc.imagen||'')}" placeholder="https://..."></div></div>
   <div style="margin-top:14px"><label>Productos del combo (cantidad por combo)</label>
   ${dc.comps.map((l,ix)=>`<div class="line lc">${picker(compItems,l.p,'onchange="comboRead();comboModal()"')}<input type="number" min="1" step="1" value="${l.q}" onchange="comboRead();comboModal()"><button class="rm" onclick="comboRead();dc.comps.splice(${ix},1);comboModal()">×</button></div>`).join('')}
   <button class="btn ghost sm" onclick="comboRead();dc.comps.push({p:${simplesAct()[0].id},q:1});comboModal()">+ otro producto</button></div>
@@ -724,11 +733,14 @@ function saveCombo(){
   if(hermanos.length&&!variante)return toast('Ya hay un combo con ese nombre: indicá la variante (color, tamaño...).');
   if(hermanos.some(x=>(x.variante||'').trim().toLowerCase()===variante.toLowerCase()))return toast('Ya existe esa variante de «'+nombre+'».');
   const comps=Object.values(dc.comps.reduce((m,c)=>{m[c.p]=m[c.p]?{p:c.p,q:m[c.p].q+c.q}:{...c};return m},{}));
+  const imagen=String(dc.imagen||'').trim();
+  if(imagen&&!urlOk(imagen))return toast('El link de la imagen tiene que empezar con http:// o https://');
   const tags=dc.tags.slice(),id0=dc.id,precios={...dc.precios};
   closeModal();
   act(async()=>{
     const id=await ok(sb.rpc('guardar_combo',{p_id:id0,p_nombre:nombre,p_directo:dc.directo||0,p_comps:comps,p_variante:variante}));
     await ok(sb.from('productos').update({tags}).eq('nombre',nombre).eq('es_combo',true));   // los tags valen para toda la familia
+    await ok(sb.from('productos').update({imagen_url:imagen}).eq('id',id));
     await ok(sb.from('precios').upsert(S.canales.map(c=>({producto_id:id,canal_id:c.id,precio:precios[c.id]||0})),{onConflict:'producto_id,canal_id'}));
   });
 }
@@ -1019,7 +1031,7 @@ function exportarExcel(){
   const add=(nombre,rows)=>{if(rows.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),nombre)};
   add('Productos',S.productos.slice().sort((a,b)=>nom(a).localeCompare(nom(b),'es')).map(p=>{
     const f={Producto:p.nombre,Variante:p.variante,Línea:p.linea,Tipo:p.esCombo?'Combo':'Producto',Estado:p.activo?'Activo':'Archivado',
-      'Unidades listas':stockEff(p),Costo:Math.round(costo(p)),Tags:p.tags.join(', ')};
+      'Unidades listas':stockEff(p),Costo:Math.round(costo(p)),Tags:p.tags.join(', '),'Imagen (link)':p.imagen||''};
     if(p.esCombo)f.Componentes=p.comps.map(c=>c.q+'× '+nom(byId(S.productos,c.p))).join(' + ');
     S.canales.forEach(c=>{const pr=p.precios[c.id]||0;f['Precio '+c.nombre]=pr;f['Margen % '+c.nombre]=pr?Math.round((neto(c,pr)-costo(p))/pr*100):''});
     return f}));
