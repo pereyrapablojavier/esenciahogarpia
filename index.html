@@ -56,7 +56,7 @@ main{padding:28px 32px 60px;max-width:1150px;width:100%}
 .kpi .l{font-size:12px;color:var(--gray);text-transform:uppercase;letter-spacing:.08em}
 .kpi .v{font-family:var(--hf);font-size:28px;font-weight:600;color:var(--primary-dark);margin-top:4px}
 .kpi .s{font-size:12px;color:var(--gray);margin-top:2px}
-.two{grid-template-columns:1fr 1fr}
+.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
 .tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
 .tabs button{border:1px solid var(--line);background:#fff;padding:7px 14px;border-radius:99px;color:var(--gray)}
 .tabs button.on{background:var(--primary);border-color:var(--primary);color:#fff}
@@ -100,7 +100,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
   .links a{padding:8px 10px;border-radius:10px}
   nav button{flex-direction:column;gap:2px;font-size:11px;padding:6px 4px;text-align:center;justify-content:center;width:auto}
   main{padding:54px 14px 90px}
-  .two{grid-template-columns:1fr}
+  .two{grid-template-columns:minmax(0,1fr)}
   .form{grid-template-columns:1fr}
 }
 
@@ -123,6 +123,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
 #out{display:none;position:fixed;top:10px;right:12px;z-index:9}
 @media(max-width:820px){#out{display:flex;gap:6px}}
 .inst{display:none}
+@media(max-width:360px){nav button{font-size:10px;padding:6px 1px}.links a{padding:8px 6px}}
 .qn{width:84px;text-align:center;padding:5px 6px}
 .tagc{border:1px solid var(--line);background:#fff;color:var(--gray);border-radius:99px;padding:3px 11px;font-size:12px;cursor:pointer;font-family:inherit}
 .tagc.on{background:var(--primary);border-color:var(--primary);color:#fff}
@@ -140,7 +141,22 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
 .pki:hover,.pki.hl{background:var(--primary-soft)}
 .pki.on{font-weight:600;color:var(--primary)}
 .pkn{padding:8px;color:var(--gray);font-size:13px}
-.kb{text-align:left;font-family:inherit;color:inherit;cursor:pointer;width:100%}
+.sv-t td.r{white-space:nowrap}
+.sv-t td:first-child{min-width:140px}
+.sv-u{display:none}
+@media(max-width:560px){.sv-t th:nth-child(2),.sv-t td:nth-child(2),.sv-t th:nth-child(5),.sv-t td:nth-child(5){display:none}.sv-u{display:inline}.sv-t td:first-child{min-width:0}}
+.sv-leg{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--gray);margin:2px 0 10px}
+.sv-leg span{display:inline-flex;align-items:center;gap:6px}
+.sv-leg i,.sv-bar i{display:block}
+.sv-leg i{width:12px;height:12px;border-radius:3px}
+.s-real{background:var(--ok)}.s-curso{background:var(--info)}.s-pend{background:var(--warn)}
+.sv-row{display:grid;grid-template-columns:62px 1fr minmax(120px,auto);gap:10px;align-items:center;padding:5px 0;font-size:14px}
+.sv-et{color:var(--gray);white-space:nowrap}
+.sv-bar{display:flex;height:16px;border-radius:5px;overflow:hidden;background:var(--primary-soft)}
+.sv-bar i{height:100%}
+.sv-v{text-align:right;white-space:nowrap}
+@media(max-width:560px){.sv-row{grid-template-columns:46px 1fr;gap:4px 8px}.sv-v{grid-column:1/-1;text-align:left;padding-left:54px;margin-top:-4px}}
+.kb{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;text-align:left;font-family:inherit;color:inherit;cursor:pointer;width:100%}
 .kb:hover{border-color:var(--primary)}
 .kb.on{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary-soft)}
 </style>
@@ -181,7 +197,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
    de acceso (RLS) de la base, que solo dejan entrar a los correos autorizados. */
 /* Versión de esta copia de la app. Subirla en cada publicación: así los navegadores con una copia vieja
    guardada se dan cuenta y muestran el aviso "Hay una versión nueva". */
-const APP_VERSION='2026-12-04.1';
+const APP_VERSION='2026-12-05.1';
 document.querySelectorAll('.ver').forEach(e=>e.textContent='Versión '+APP_VERSION);
 async function chequearVersion(){
   try{
@@ -222,7 +238,7 @@ const SUPABASE_KEY='sb_publishable_vzXjLm2Y152Gk2F1rjMD-Q_AJVKVd_m';
 const sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 const S={config:{costoHora:350,margenObjetivo:40,packaging:0},canales:[],filamentos:[],insumos:[],productos:[],pedidos:[],
-  tabStock:'filamentos',tabProd:'todas',view:'panel',email:'',q:'',tagsSel:[],stockF:'todos',group:'ninguno',aq:'',aLinea:'todas',aStock:'todos',aTags:[],sq:'',pq:'',pEstado:'todos',pCanal:'todos',pAt:'todos',pLinea:'todas',prq:'',prl:'todas'};
+  tabStock:'filamentos',tabProd:'todas',view:'panel',email:'',q:'',tagsSel:[],stockF:'todos',group:'ninguno',aq:'',aLinea:'todas',aStock:'todos',aTags:[],sq:'',pq:'',pEstado:'todos',pCanal:'todos',pAt:'todos',pLinea:'todas',vPer:'todo',vDesde:'',vHasta:'',vCanal:'todos',vLinea:'todas',vGrupo:'todos',prq:'',prl:'todas'};
 const STOCK_INICIAL=10; // unidades listas con las que arranca todo producto o variante nuevo
 const ESTADOS=['Pendiente','Preparando','Listo para enviar','Enviado','Entregado'];
 const $=s=>document.querySelector(s);
@@ -300,12 +316,13 @@ const ICON={
   stock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
   productos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 21h10M12 21v-6M5 4h14l-1.5 8a5.5 5.5 0 01-11 0z"/></svg>',
   pedidos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h12l2 5v14H4V7z"/><path d="M4 7h16M9 11h6"/></svg>',
+  ventas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18"/><rect x="5" y="12" width="3.5" height="6" rx=".8"/><rect x="10.3" y="7" width="3.5" height="11" rx=".8"/><rect x="15.5" y="3" width="3.5" height="15" rx=".8"/></svg>',
   precios:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>'
 };
-const VIEWS=[['panel','Panel'],['stock','Stock'],['productos','Productos'],['pedidos','Pedidos'],['precios','Precios']];
+const VIEWS=[['panel','Panel'],['stock','Stock'],['productos','Productos'],['pedidos','Pedidos'],['ventas','Ventas'],['precios','Precios']];
 function drawNav(){$('#nav').innerHTML=VIEWS.map(([k,n])=>`<button class="${S.view===k?'on':''}" onclick="go('${k}')">${ICON[k]}<span>${n}</span></button>`).join('')}
 function go(v){S.view=v;location.hash=v;render()}
-function render(){drawNav();$('#who').textContent=S.email;({panel:vPanel,stock:vStock,productos:vProductos,pedidos:vPedidos,precios:vPrecios})[S.view]();window.scrollTo(0,0)}
+function render(){drawNav();$('#who').textContent=S.email;({panel:vPanel,stock:vStock,productos:vProductos,pedidos:vPedidos,ventas:vVentas,precios:vPrecios})[S.view]();window.scrollTo(0,0)}
 const vacio=t=>`<div class="muted" style="padding:14px 4px">${t}</div>`;
 
 /* ---------- Panel ---------- */
@@ -862,6 +879,99 @@ function savePed(){
     else id=await ok(sb.rpc('crear_pedido',{p_cliente:pv.c,p_canal:pv.ca,p_items:merged}));
     await ok(sb.from('pedidos').update(upd).eq('id',id));
   });
+}
+
+/* ---------- Ventas ----------
+   Tablero aparte de Pedidos. Cada producto vendido es una fila (así se puede filtrar por línea) con su venta y su ganancia:
+   ganancia = cantidad × (precio × (1 − comisión) − cargo fijo − costo) − la parte del packaging del pedido que le toca.
+   Grupos según el estado: Pendientes = Pendiente · En curso = Preparando, Listo para enviar y Enviado · Realizadas = Entregado.
+   Los Cancelados no suman. La fecha es la del pedido (no se guarda una fecha de entrega). */
+const GRUPOS_V=[['pend','Pendientes','todavía sin preparar','#a8661a','s-pend'],['curso','En curso','preparando, listos o enviados','#3b86ad','s-curso'],['real','Realizadas','entregadas','#2d8a66','s-real']];
+const grupoDe=e=>e==='Cancelado'?'cancel':e==='Pendiente'?'pend':e==='Entregado'?'real':'curso';
+const fechaStr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const PERIODOS_V=[['todo','Todo el historial'],['hoy','Hoy'],['7','Últimos 7 días'],['30','Últimos 30 días'],['mes','Este mes'],['mespasado','Mes pasado'],['anio','Este año'],['custom','Rango de fechas...']];
+function rangoVentas(){
+  const h=new Date(),y=h.getFullYear(),m=h.getMonth(),atras=n=>{const d=new Date(h);d.setDate(d.getDate()-n);return fechaStr(d)};
+  switch(S.vPer){
+    case 'hoy':return [fechaStr(h),fechaStr(h)];
+    case '7':return [atras(6),fechaStr(h)];
+    case '30':return [atras(29),fechaStr(h)];
+    case 'mes':return [fechaStr(new Date(y,m,1)),fechaStr(new Date(y,m+1,0))];
+    case 'mespasado':return [fechaStr(new Date(y,m-1,1)),fechaStr(new Date(y,m,0))];
+    case 'anio':return [fechaStr(new Date(y,0,1)),fechaStr(new Date(y,11,31))];
+    case 'custom':return [S.vDesde||'',S.vHasta||''];
+    default:return ['',''];
+  }
+}
+function ventasFilas(){
+  const [desde,hasta]=rangoVentas(),out=[];
+  S.pedidos.forEach(o=>{
+    const f=String(o.fecha||'').slice(0,10);
+    if(desde&&f<desde)return;if(hasta&&f>hasta)return;
+    if(S.vCanal!=='todos'&&o.canal!==S.vCanal)return;
+    const c=canal(o.canal),com=o.com!=null?o.com:(c?c.com:0),fijo=o.fijo!=null?o.fijo:(c?c.fijo:0);
+    const tot=totalPedido(o),n=o.items.length||1;
+    o.items.forEach(i=>{
+      const p=byId(S.productos,i.p),linea=p?p.linea:'Sin línea';
+      if(S.vLinea!=='todas'&&linea!==S.vLinea)return;
+      const pr=precioItem(o,i),venta=i.q*pr,pk=(o.packaging||0)*(tot>0?venta/tot:1/n);
+      out.push({o,p,linea,g:grupoDe(o.estado),f,canal:o.canal,q:i.q,venta,ganancia:i.q*(pr*(1-com/100)-fijo-costoItem(i))-pk});
+    });
+  });
+  return out;
+}
+const sumV=rows=>({ped:new Set(rows.map(r=>r.o.id)).size,u:rows.reduce((a,r)=>a+r.q,0),venta:rows.reduce((a,r)=>a+r.venta,0),gan:rows.reduce((a,r)=>a+r.ganancia,0)});
+const MESES_V=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+/* Evolución: por día si lo filtrado abarca hasta 45 días, por mes si abarca más. */
+function serieV(rows){
+  if(!rows.length)return {items:[],porDia:false};
+  const fs=rows.map(r=>r.f).sort(),dias=(new Date(fs[fs.length-1]+'T00:00:00')-new Date(fs[0]+'T00:00:00'))/864e5,porDia=dias<=45,m={};
+  rows.forEach(r=>{const k=porDia?r.f:r.f.slice(0,7),x=m[k]=m[k]||{k,pend:0,curso:0,real:0,total:0,ped:new Set()};x[r.g]+=r.venta;x.total+=r.venta;x.ped.add(r.o.id)});
+  const etq=k=>porDia?k.slice(8)+'/'+k.slice(5,7):MESES_V[+k.slice(5,7)-1]+' '+k.slice(2,4);
+  return {porDia,items:Object.values(m).sort((a,b)=>a.k<b.k?1:-1).map(x=>({...x,etq:etq(x.k),ped:x.ped.size}))};
+}
+function setVentas(k,v){S[k]=v;if(k==='vPer'&&v!=='custom'){S.vDesde='';S.vHasta=''}render()}
+function limpiarVentas(){S.vPer='todo';S.vDesde='';S.vHasta='';S.vCanal='todos';S.vLinea='todas';S.vGrupo='todos';render()}
+function vVentas(){
+  const opt=(v,t,cur)=>`<option value="${v}" ${cur===v?'selected':''}>${t}</option>`;
+  const todas=ventasFilas(),vivas=todas.filter(r=>r.g!=='cancel'),cancel=sumV(todas.filter(r=>r.g==='cancel'));
+  const por=g=>sumV(vivas.filter(r=>r.g===g)),tot=sumV(vivas);
+  const rows=S.vGrupo==='todos'?vivas:vivas.filter(r=>r.g===S.vGrupo),T=sumV(rows);
+  const hayFiltros=S.vPer!=='todo'||S.vCanal!=='todos'||S.vLinea!=='todas'||S.vGrupo!=='todos';
+  const pct=(x,t)=>t>0?Math.round(x/t*100)+'%':'—',gcls=g=>g<0?'neg':'pos';
+  const plural=(n,s,p)=>n+' '+(n===1?s:p);
+  const tarjetas=GRUPOS_V.map(([k,t,sub,col])=>{const s=por(k);return `<button type="button" class="card kpi kb ${S.vGrupo===k?'on':''}" style="border-top:4px solid ${col}" onclick="setVentas('vGrupo','${S.vGrupo===k?'todos':k}')" title="Click para ver solo estos pedidos en el detalle de abajo">
+    <div class="l">${t}</div><div class="v">${money(s.venta)}</div>
+    <div class="s"><b>${plural(s.ped,'pedido','pedidos')}</b> · ${plural(s.u,'unidad','unidades')}</div>
+    <div class="s">Ganancia <b class="${gcls(s.gan)}">${money(s.gan)}</b> · ${sub}</div></button>`}).join('');
+  const serie=serieV(rows),mx=Math.max(1,...serie.items.map(x=>x.total));
+  const bar=x=>`<div class="sv-bar" title="Realizadas ${money(x.real)} · En curso ${money(x.curso)} · Pendientes ${money(x.pend)}">${GRUPOS_V.slice().reverse().map(([k,,,,cl])=>x[k]>0?`<i class="${cl}" style="width:${x[k]/mx*100}%"></i>`:'').join('')}</div>`;
+  const agrupar=(clave,etiqueta)=>{const m={};rows.forEach(r=>{const k=clave(r);(m[k]=m[k]||[]).push(r)});return Object.entries(m).map(([k,rs])=>({k,etq:etiqueta(k,rs[0]),...sumV(rs)})).sort((a,b)=>b.venta-a.venta)};
+  const lineas=agrupar(r=>r.linea,k=>k),canales=agrupar(r=>r.canal,(k,r)=>canal(r.canal)?.nombre||k||'—');
+  const prods=agrupar(r=>r.p?r.p.id:'x',(k,r)=>r.p?nom(r.p):'(producto eliminado)').slice(0,10);
+  const tabla=(titulo,cols,filas,pie='')=>`<div class="card"><h3 style="margin-bottom:8px">${titulo}</h3>${filas.length?`<div class="tw"><table class="sv-t"><thead><tr>${cols.map((c,i)=>`<th class="${i?'r':''}">${c}</th>`).join('')}</tr></thead><tbody>${filas.join('')}</tbody></table></div>${pie}`:'<div class="muted">Sin ventas con estos filtros.</div>'}</div>`;
+  const fila=(x,extra='')=>`<tr><td>${esc(x.etq)}<span class="sv-u muted"> · ${x.u} u.</span>${extra}</td><td class="r">${x.u}</td><td class="r"><b>${money(x.venta)}</b></td><td class="r ${gcls(x.gan)}">${money(x.gan)}</td><td class="r muted">${pct(x.venta,T.venta)}</td></tr>`;
+  const [d,h]=rangoVentas(),rangoTxt=!d&&!h?'todo el historial':(d?'desde '+d.split('-').reverse().join('/'):'')+(h?' hasta '+h.split('-').reverse().join('/'):'');
+  $('#main').innerHTML=`<div class="top"><div><h1>Ventas</h1><div class="muted">Cuánto vendimos, cuánto está en curso y cuánto está pendiente · ${rangoTxt}</div></div></div>
+  <div class="card" style="margin-bottom:14px"><div class="form" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div><label>Período (fecha del pedido)</label><select onchange="setVentas('vPer',this.value)">${PERIODOS_V.map(([v,t])=>opt(v,t,S.vPer)).join('')}</select></div>
+    ${S.vPer==='custom'?`<div><label>Desde</label><input type="date" value="${esc(S.vDesde)}" onchange="setVentas('vDesde',this.value)"></div><div><label>Hasta</label><input type="date" value="${esc(S.vHasta)}" onchange="setVentas('vHasta',this.value)"></div>`:''}
+    <div><label>Canal</label><select onchange="setVentas('vCanal',this.value)">${opt('todos','Todos',S.vCanal)}${S.canales.map(c=>opt(c.id,esc(c.nombre),S.vCanal)).join('')}</select></div>
+    <div><label>Línea de productos</label><select onchange="setVentas('vLinea',this.value)">${['todas','3D','Cerámica','Aromas','Otros','Combo'].map(l=>opt(l,l==='todas'?'Todas':l,S.vLinea)).join('')}</select></div></div>
+    ${hayFiltros?'<button class="btn ghost sm" style="margin-top:10px" onclick="limpiarVentas()">Limpiar filtros</button>':''}</div>
+  <div class="grid kpis">${tarjetas}
+    <div class="card kpi" style="border-top:4px solid var(--primary)"><div class="l">Total vendido</div><div class="v">${money(tot.venta)}</div>
+      <div class="s"><b>${plural(tot.ped,'pedido','pedidos')}</b> · ticket promedio <b>${money(tot.ped?tot.venta/tot.ped:0)}</b></div>
+      <div class="s">Ganancia <b class="${gcls(tot.gan)}">${money(tot.gan)}</b> · ${tot.venta>0?Math.round(tot.gan/tot.venta*100)+'% de las ventas':'—'}</div></div></div>
+  ${cancel.ped?`<div class="muted" style="margin:-4px 0 14px">No se cuentan ${plural(cancel.ped,'pedido cancelado','pedidos cancelados')} (${money(cancel.venta)}).</div>`:''}
+  ${S.vGrupo!=='todos'?`<div class="note">El detalle de abajo muestra solo los pedidos <b>${({pend:'pendientes',curso:'en curso',real:'realizados'})[S.vGrupo]}</b>. Tocá la tarjeta de nuevo para ver todos.</div>`:''}
+  <div class="card" style="margin-bottom:14px"><h3 style="margin-bottom:4px">Evolución de las ventas <span class="muted">· por ${serie.porDia?'día':'mes'}</span></h3>
+    <div class="sv-leg">${GRUPOS_V.slice().reverse().map(([,t,,,cl])=>`<span><i class="${cl}"></i>${t}</span>`).join('')}</div>
+    ${serie.items.length?serie.items.map(x=>`<div class="sv-row"><span class="sv-et">${esc(x.etq)}</span>${bar(x)}<span class="sv-v"><b>${money(x.total)}</b> <span class="muted">· ${plural(x.ped,'pedido','pedidos')}</span></span></div>`).join(''):'<div class="muted" style="padding:10px 0">Todavía no hay ventas con estos filtros.</div>'}</div>
+  <div class="grid" style="margin-bottom:14px;grid-template-columns:minmax(0,1fr)">
+    ${tabla('Por línea',['Línea','Unidades','Ventas','Ganancia','% ventas'],lineas.map(x=>fila(x)))}
+    ${tabla('Por canal',['Canal','Unidades','Ventas','Ganancia','% ventas'],canales.map(x=>fila(x)))}</div>
+  ${tabla('Productos más vendidos <span class="muted">· los 10 de mayor venta</span>',['Producto','Unidades','Ventas','Ganancia','% ventas'],prods.map(x=>fila(x)))}`;
 }
 
 /* ---------- Precios y canales ---------- */

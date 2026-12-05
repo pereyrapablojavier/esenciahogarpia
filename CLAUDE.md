@@ -25,6 +25,7 @@ Web app para dos usuarios (el dueño y su socia) de un emprendimiento que vende 
 - Funciones útiles: `nom(p)`, `activos()`, `costo(p)` (incluye combos), `stockEff(p)`, `neto`, `gananciaPedido` (resta el packaging del pedido), `openModal/closeModal`, `toast`.
 - Los buscadores redibujan solo la lista (`drawProds`, `drawArch`, `drawStock`, `drawPed`, `drawPrecios`) para no perder el foco al escribir.
 - Los selectores de producto, filamento e insumo son `picker(items,cur,attrs)`: un `<select>` oculto + un `<input>` de búsqueda por fila. **Al leer una fila del DOM (recetas, combos) usar `input[type=number]`, nunca `input` a secas**: tomaba el buscador y los gramos/cantidades se leían siempre como 0/1 (así se perdían recetas y cantidades de combos). Un filamento se muestra siempre con `nomFil(f)` (marca · material · color).
+- Página **Ventas** (`vVentas`, tablero aparte de Pedidos). Cada producto vendido es una fila (`ventasFilas`) para poder filtrar por línea; ganancia de la fila = cantidad × (precio × (1 − comisión) − cargo fijo − costo) − la parte del packaging del pedido proporcional a su venta. Grupos por estado: Pendientes = Pendiente · En curso = Preparando, Listo para enviar y Enviado · Realizadas = Entregado · los Cancelados no suman. Filtros: período (fecha del pedido, no hay fecha de entrega), canal y línea; las tarjetas de grupo filtran el detalle. La evolución es por día si lo filtrado abarca hasta 45 días y por mes si abarca más.
 - Estética de la marca: colores #6e6043 / #9b9a9a / crema, tipografías Niramit y Rubik.
 
 ## Probar y publicar
