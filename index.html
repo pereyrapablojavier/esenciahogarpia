@@ -43,6 +43,7 @@ aside{background:#fff;border-right:1px solid var(--line);padding:22px 14px;posit
 .brand .sub{font-family:var(--hf);font-size:11px;letter-spacing:.32em;color:var(--gray);text-transform:uppercase;margin-top:4px}
 nav button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:0;background:none;padding:10px 12px;border-radius:10px;color:var(--gray);font-size:15px}
 nav button svg{width:20px;height:20px;flex:none}
+.sh{display:none}
 nav button:hover{background:var(--primary-soft);color:var(--primary)}
 nav button.on{background:var(--primary);color:#fff}
 .links{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:6px}
@@ -108,7 +109,12 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
   aside{position:fixed;bottom:0;top:auto;left:0;right:0;height:auto;flex-direction:row;padding:6px;border-right:0;border-top:1px solid var(--line);z-index:10;justify-content:space-around}
   .brand,.foot{display:none}
   .menu{display:contents}
-  nav{display:flex;flex:1;min-width:0;justify-content:space-around}
+  /* Barra del celular: con 7 secciones no entra completa, así que se desplaza de costado (queda centrada si entra). */
+  nav{display:flex;flex:1;min-width:0;justify-content:flex-start;gap:2px;overflow-x:auto;position:relative;scrollbar-width:none}
+  nav::-webkit-scrollbar{display:none}
+  nav button{flex:0 0 auto;min-width:46px}
+  nav button:first-child{margin-left:auto}nav button:last-child{margin-right:auto}
+  .lg{display:none}.sh{display:inline}
   .links{margin:0;padding:0 0 0 4px;border-top:0;border-left:1px solid var(--line);flex-direction:row;gap:0;align-items:center}
   .links .lt,.links a span{display:none}
   .links a{padding:8px 10px;border-radius:10px}
@@ -158,6 +164,33 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
 .pki.on{font-weight:600;color:var(--primary)}
 .pkn{padding:8px;color:var(--gray);font-size:13px}
 .muted a,label a{color:var(--primary);text-decoration:underline}
+/* Herramientas */
+.hv{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;align-items:start}
+.hv-c{display:grid;gap:14px;min-width:0}
+.hv .fg{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.hv-t{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.hm{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.hm button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-weight:500;color:var(--ink)}
+.hm button:hover{border-color:var(--primary)}
+.hm button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+input[readonly]{background:var(--bg);color:var(--gray)}
+.hr-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;font-size:14px;color:var(--gray)}
+.hr-row b{color:var(--ink);font-weight:500;white-space:nowrap}
+.hr-row.tot{color:var(--ink);font-weight:600}.hr-row.tot b{font-weight:700}
+.hr-sep{border-top:1px solid var(--line);margin:6px 0}
+.hr-big{background:var(--primary);color:#fff;border-radius:12px;padding:14px 16px;margin-top:12px}
+.hr-big small,.hr-ch small{display:block;font-size:11px;letter-spacing:.1em;opacity:.85}
+.hr-big div{font-family:var(--hf);font-size:30px;font-weight:700;line-height:1.15;margin:2px 0}
+.hr-big span{font-size:12px;opacity:.9}
+.hr-ch{background:var(--primary-soft);border-radius:12px;padding:12px 16px;margin-top:10px}
+.hr-ch small{color:var(--primary)}
+.hr-ch div{font-family:var(--hf);font-size:24px;font-weight:700;color:var(--primary-dark);line-height:1.2;margin:2px 0}
+.hr-ch span{font-size:12px;color:var(--gray)}
+.hr-det{margin-top:12px;font-size:13px;color:var(--gray)}
+.hr-det summary{cursor:pointer;color:var(--primary)}
+.hr-det ul{margin:8px 0 0;padding-left:18px;line-height:1.6}
+@media(min-width:901px){.hv-res{position:sticky;top:14px}}
+@media(max-width:900px){.hv{grid-template-columns:minmax(0,1fr)}}
 .sv-t td.r{white-space:nowrap}
 .sv-t td:first-child{min-width:140px}
 .sv-u{display:none}
@@ -224,7 +257,7 @@ label{font-size:12px;color:var(--gray);display:block;margin-bottom:3px}
    de acceso (RLS) de la base, que solo dejan entrar a los correos autorizados. */
 /* Versión de esta copia de la app. Subirla en cada publicación: así los navegadores con una copia vieja
    guardada se dan cuenta y muestran el aviso "Hay una versión nueva". */
-const APP_VERSION='2026-12-05.9';
+const APP_VERSION='2026-12-11.1';
 document.querySelectorAll('.ver').forEach(e=>e.textContent='Versión '+APP_VERSION);
 async function chequearVersion(){
   try{
@@ -286,8 +319,9 @@ async function act(fn){
 }
 async function load(){
   const q=t=>ok(sb.from(t).select('*'));
-  const [cfg,can,fil,ins,pro,pf,pi,pr,ped,pit,cco]=await Promise.all(
-    ['config','canales','filamentos','insumos','productos','producto_filamentos','producto_insumos','precios','pedidos','pedido_items','combo_componentes'].map(q));
+  const [cfg,can,fil,ins,pro,pf,pi,pr,ped,pit,cco,pcl]=await Promise.all(
+    ['config','canales','filamentos','insumos','productos','producto_filamentos','producto_insumos','precios','pedidos','pedido_items','combo_componentes','perfiles_calculadora'].map(q));
+  S.perfiles3d=pcl.map(p=>({id:p.id,nombre:p.nombre,datos:p.datos||{}})).sort((a,b)=>a.nombre.localeCompare(b.nombre,'es'));
   if(cfg[0])S.config={costoHora:+cfg[0].costo_hora,margenObjetivo:+cfg[0].margen_objetivo,packaging:+cfg[0].packaging||0};
   S.canales=can.map(c=>({id:c.id,nombre:c.nombre,com:+c.comision,fijo:+c.fijo}));
   S.filamentos=fil.map(f=>({id:f.id,marca:f.marca,material:f.material,color:f.color,hex:f.hex,costoKg:+f.costo_kg,rollo:+f.rollo,resta:+f.resta})).sort((a,b)=>a.id-b.id);
@@ -357,14 +391,20 @@ const ICON={
   productos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 21h10M12 21v-6M5 4h14l-1.5 8a5.5 5.5 0 01-11 0z"/></svg>',
   pedidos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h12l2 5v14H4V7z"/><path d="M4 7h16M9 11h6"/></svg>',
   ventas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 21h18"/><rect x="5" y="12" width="3.5" height="6" rx=".8"/><rect x="10.3" y="7" width="3.5" height="11" rx=".8"/><rect x="15.5" y="3" width="3.5" height="15" rx=".8"/></svg>',
-  precios:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>'
+  precios:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12l-8 8-9-9V3h8z"/><circle cx="7.5" cy="7.5" r="1.3"/></svg>',
+  herramientas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 00-5.2 5.2L3.5 17.5a1.8 1.8 0 002.5 2.5l6-6a4 4 0 005.2-5.2l-2.7 2.7-2.3-.6-.6-2.3z"/></svg>'
 };
-const VIEWS=[['panel','Panel'],['stock','Stock'],['productos','Productos'],['pedidos','Pedidos'],['ventas','Ventas'],['precios','Precios']];
-function drawNav(){$('#nav').innerHTML=VIEWS.map(([k,n])=>`<button class="${S.view===k?'on':''}" onclick="go('${k}')">${ICON[k]}<span>${n}</span></button>`).join('')}
+const VIEWS=[['panel','Panel'],['stock','Stock'],['productos','Productos'],['pedidos','Pedidos'],['ventas','Ventas'],['precios','Precios'],['herramientas','Herramientas','Herram.']];
+function drawNav(){
+  const nv=$('#nav');
+  nv.innerHTML=VIEWS.map(([k,n,corto])=>`<button class="${S.view===k?'on':''}" onclick="go('${k}')">${ICON[k]}${corto?`<span class="lg">${n}</span><span class="sh">${corto}</span>`:`<span>${n}</span>`}</button>`).join('');
+  /* En el celular la barra se desplaza de costado: se deja a la vista la sección activa. */
+  const on=nv.querySelector('.on');if(on&&nv.scrollWidth>nv.clientWidth)nv.scrollLeft=on.offsetLeft-(nv.clientWidth-on.offsetWidth)/2;
+}
 function go(v){S.view=v;location.hash=v;render()}
 /* Pie con los derechos de autor: se agrega al final de cada pantalla. */
 const LEGAL='<div class="legal">© 2026 Esencia Hogar PIA · Todos los derechos reservados.<br>Aplicación de uso privado: queda prohibida su copia o reproducción sin autorización del titular.</div>';
-function render(){drawNav();$('#who').textContent=S.email;({panel:vPanel,stock:vStock,productos:vProductos,pedidos:vPedidos,ventas:vVentas,precios:vPrecios})[S.view]();$('#main').insertAdjacentHTML('beforeend',LEGAL);window.scrollTo(0,0)}
+function render(){drawNav();$('#who').textContent=S.email;({panel:vPanel,stock:vStock,productos:vProductos,pedidos:vPedidos,ventas:vVentas,precios:vPrecios,herramientas:vHerramientas})[S.view]();$('#main').insertAdjacentHTML('beforeend',LEGAL);window.scrollTo(0,0)}
 const vacio=t=>`<div class="muted" style="padding:14px 4px">${t}</div>`;
 
 /* ---------- Panel ---------- */
@@ -1031,6 +1071,109 @@ function vVentas(){
     ${tabla('Por línea',['Línea','Unidades','Ventas','Ganancia','% ventas'],lineas.map(x=>fila(x)))}
     ${tabla('Por canal',['Canal','Unidades','Ventas','Ganancia','% ventas'],canales.map(x=>fila(x)))}</div>
   ${tabla('Productos más vendidos <span class="muted">· los 10 de mayor venta</span>',['Producto','Unidades','Ventas','Ganancia','% ventas'],prods.map(x=>fila(x)))}`;
+}
+
+/* ---------- Herramientas ----------
+   Calculadora de impresión 3D. Costo = material + luz + desgaste de la máquina + un margen de error (%).
+   Total a cobrar = costo × multiplicador + insumos × 1,30. Por cada canal de venta se suma su comisión y su cargo fijo
+   (los de Precios), para que lo que quede sea el total a cobrar. Los "perfiles" guardan los gastos fijos en la base. */
+const MODELOS_IMP=[['a1','Bambu Lab A1 (95 W)',95],['otro','Otro / Personalizado',null]];   // para sumar una impresora: [clave, nombre, watts]
+const MULTS_H3=[2,2.5,3,3.5,4,5];
+const REFS_H3=[[2,'Alto volumen / descuento'],[2.5,'Volumen medio'],[3,'Mayorista'],[3.5,'Intermedio'],[4,'Minorista'],[5,'Llaveros / piezas chicas']];
+const H3_DEF={filamento:30000,kwh:170,modelo:'a1',watts:95,vida:4320,repuestos:150000,error:5};
+S.h3={...H3_DEF,perfil:'',horas:0,minutos:0,gramos:0,insumos:0,mult:3.5};
+S.perfiles3d=[];
+const nH=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)&&x>=0?x:0};
+const m2=n=>'$ '+(+n||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const coma=x=>String(x).replace('.',',');
+const datosPerfilH3=()=>{const h=S.h3;return {filamento:h.filamento,kwh:h.kwh,modelo:h.modelo,watts:h.watts,vida:h.vida,repuestos:h.repuestos,error:h.error}};
+function calcH3(){
+  const h=S.h3,horas=h.horas+h.minutos/60;
+  const material=h.gramos/1000*h.filamento,luz=h.watts/1000*horas*h.kwh,desgaste=h.vida>0?h.repuestos/h.vida*horas:0;
+  const base=material+luz+desgaste,err=base*h.error/100,costo=base+err,insumos=h.insumos*1.3,cobrar=costo*h.mult+insumos;
+  return {horas,material,luz,desgaste,err,costo,insumos,cobrar,ganancia:cobrar-costo-h.insumos};
+}
+function pintarH3(){
+  const el=$('#h3res');if(!el)return;
+  const r=calcH3(),h=S.h3,fila=(t,v,cl='')=>`<div class="hr-row ${cl}"><span>${t}</span><b>${m2(v)}</b></div>`;
+  el.innerHTML=`${fila('Precio material',r.material)}${fila('Precio luz',r.luz)}${fila('Desgaste máquina',r.desgaste)}${fila('Margen de error ('+coma(h.error)+'%)',r.err)}
+    <div class="hr-sep"></div>${fila('Costo total (sin insumos)',r.costo,'tot')}${fila('Insumos (+30%)',r.insumos)}
+    <div class="hr-big"><small>TOTAL A COBRAR</small><div>${m2(r.cobrar)}</div><span>Ganancia ${m2(r.ganancia)}${r.cobrar>0?' · '+Math.round(r.ganancia/r.cobrar*100)+'% del precio':''}</span></div>
+    ${S.canales.map(c=>{const p=c.com>=100?null:(r.cobrar+c.fijo)/(1-c.com/100);
+      return `<div class="hr-ch"><small>PRECIO ${esc(c.nombre).toUpperCase()}</small><div>${p==null?'—':m2(p)}</div><span>${c.com||c.fijo?`Ya incluye ${coma(c.com)}% de comisión${c.fijo?' + '+money(c.fijo)+' fijos':''}`:'Sin comisión'}</span></div>`}).join('')}`;
+}
+function hSet(k,v){S.h3[k]=nH(v);pintarH3()}
+function hModelo(v){
+  S.h3.modelo=v;const m=MODELOS_IMP.find(x=>x[0]===v),w=$('#hw');
+  if(m&&m[2]!=null){S.h3.watts=m[2];w.value=m[2];w.readOnly=true}else w.readOnly=false;
+  pintarH3();
+}
+function marcarMultH3(){document.querySelectorAll('.hm button').forEach(b=>b.classList.toggle('on',+b.dataset.m===S.h3.mult))}
+function hMult(x){S.h3.mult=x;$('#hm').value=x;marcarMultH3();pintarH3()}   // en un campo numérico el valor interno lleva punto
+function hMultLibre(v){S.h3.mult=nH(v);marcarMultH3();pintarH3()}
+const recordarPerfilH3=id=>{try{localStorage.setItem('pia_perfil3d',id)}catch(e){}};
+function aplicarPerfilH3(p){
+  const d={...H3_DEF,...p.datos};
+  ['filamento','kwh','watts','vida','repuestos','error'].forEach(k=>S.h3[k]=nH(d[k]));
+  S.h3.modelo=MODELOS_IMP.some(m=>m[0]===d.modelo)?d.modelo:'otro';
+  const m=MODELOS_IMP.find(x=>x[0]===S.h3.modelo);if(m&&m[2]!=null)S.h3.watts=m[2];
+  S.h3.perfil=p.id;
+}
+function hPerfil(id){
+  const p=id?byId(S.perfiles3d,id):null;
+  if(p){aplicarPerfilH3(p);recordarPerfilH3(p.id)}else{S.h3.perfil='';recordarPerfilH3('')}
+  render();
+}
+function nuevoPerfilH3(){Object.assign(S.h3,H3_DEF,{perfil:''});recordarPerfilH3('');render()}
+function guardarPerfilH3(){
+  const datos=datosPerfilH3();
+  if(S.h3.perfil){const id=S.h3.perfil;act(async()=>{await ok(sb.from('perfiles_calculadora').update({datos}).eq('id',id));toast('Perfil actualizado.')});return}
+  openModal(`<h2>Guardar perfil</h2><p class="muted" style="margin-bottom:10px">Guarda los gastos fijos (filamento, luz, impresora, repuestos y margen de error) para usarlos siempre.</p>
+    <label>Nombre del perfil</label><input id="hpn" placeholder="Ej: Bambu A1 · PLA" onkeydown="if(event.key==='Enter')confirmarPerfilH3()">
+    <div class="acts"><button class="btn ghost" onclick="closeModal()">Cancelar</button><button class="btn" onclick="confirmarPerfilH3()">Guardar</button></div>`);
+  setTimeout(()=>{const i=$('#hpn');if(i)i.focus()},30);
+}
+function confirmarPerfilH3(){
+  const nombre=$('#hpn').value.trim();if(!nombre)return toast('Ponele un nombre al perfil.');
+  if(S.perfiles3d.some(p=>p.nombre.trim().toLowerCase()===nombre.toLowerCase()))return toast('Ya hay un perfil con ese nombre.');
+  const datos=datosPerfilH3();closeModal();
+  act(async()=>{const r=await ok(sb.from('perfiles_calculadora').insert({nombre,datos}).select('id').single());S.h3.perfil=r.id;recordarPerfilH3(r.id);toast('Perfil guardado.')});
+}
+function askDelPerfil(){const p=byId(S.perfiles3d,S.h3.perfil);if(!p)return;
+  openModal(`<h2>¿Eliminar el perfil «${esc(p.nombre)}»?</h2><p class="muted">Se borra el perfil guardado; los números que ves ahora en pantalla no cambian.</p>
+    <div class="acts"><button class="btn ghost" onclick="closeModal()">Cancelar</button><button class="btn" style="background:#b84a47" onclick="doDelPerfil(${p.id})">Sí, eliminar</button></div>`)}
+function doDelPerfil(id){closeModal();S.h3.perfil='';recordarPerfilH3('');act(()=>ok(sb.from('perfiles_calculadora').delete().eq('id',id)))}
+function vHerramientas(){
+  if(!S._h3ini){S._h3ini=true;try{const p=byId(S.perfiles3d,localStorage.getItem('pia_perfil3d'));if(p)aplicarPerfilH3(p)}catch(e){}}
+  const h=S.h3,mod=MODELOS_IMP.find(m=>m[0]===h.modelo)||MODELOS_IMP[MODELOS_IMP.length-1],fija=mod[2]!=null;
+  const campo=(id,k,lbl,ayuda='')=>`<div><label>${lbl}</label><input id="${id}" type="number" min="0" step="any" inputmode="decimal" placeholder="0" value="${h[k]||''}" oninput="hSet('${k}',this.value)">${ayuda?`<div class="muted" style="font-size:11px;margin-top:3px">${ayuda}</div>`:''}</div>`;
+  $('#main').innerHTML=`<div class="top"><div><h1>Herramientas</h1><div class="muted">Calculadoras y ayudas para el trabajo de todos los días</div></div></div>
+  <div class="tabs"><button class="on">Calculadora de impresión 3D</button></div>
+  <div class="hv"><div class="hv-c">
+    <div class="card"><div class="hv-t"><h3>Perfil</h3><button class="btn ghost sm" onclick="nuevoPerfilH3()">+ Nuevo</button></div>
+      <select onchange="hPerfil(this.value)"><option value="">-- Nuevo perfil --</option>${S.perfiles3d.map(p=>`<option value="${p.id}" ${p.id==h.perfil?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select>
+      <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1" onclick="guardarPerfilH3()">${h.perfil?'Actualizar perfil':'Guardar perfil'}</button>${h.perfil?'<button class="btn ghost" onclick="askDelPerfil()">Eliminar</button>':''}</div>
+      <div class="muted" style="font-size:12px;margin-top:8px">Un perfil guarda los gastos fijos de abajo. Los compartís con quien use la app.</div></div>
+    <div class="card"><h3 style="margin-bottom:12px">Gastos fijos</h3><div class="fg">
+      ${campo('hf','filamento','Precio del filamento ($/kg)')}${campo('hk','kwh','Precio del kWh ($)')}
+      <div><label>Modelo de impresora</label><select onchange="hModelo(this.value)">${MODELOS_IMP.map(m=>`<option value="${m[0]}" ${m[0]===h.modelo?'selected':''}>${m[1]}</option>`).join('')}</select></div>
+      <div><label>Consumo de la impresora (W)</label><input id="hw" type="number" min="0" step="any" inputmode="decimal" value="${h.watts||''}" ${fija?'readonly':''} oninput="hSet('watts',this.value)"><div class="muted" style="font-size:11px;margin-top:3px">Se completa solo según el modelo; elegí «Otro» para editarlo.</div></div>
+      ${campo('hv','vida','Vida útil de la máquina (horas)')}${campo('hr','repuestos','Costo de repuestos ($)')}${campo('he','error','Margen de error (%)')}</div></div>
+    <div class="card"><h3 style="margin-bottom:12px">Pieza</h3><div class="fg">
+      ${campo('hh','horas','Horas de impresión')}${campo('hn','minutos','Minutos adicionales')}${campo('hg','gramos','Gramos de filamento')}${campo('hi','insumos','Insumos extra ($)','Se suman con un 30% de recargo.')}</div></div>
+  </div><div class="hv-c">
+    <div class="card"><h3 style="margin-bottom:10px">Margen de ganancia</h3><label>Multiplicador</label>
+      <div class="hm">${MULTS_H3.map(x=>`<button type="button" data-m="${x}" class="${x===h.mult?'on':''}" onclick="hMult(${x})">×${coma(x)}</button>`).join('')}</div>
+      <label style="margin-top:12px">Personalizado <span class="muted">· si necesitás otro valor, ingresalo acá (ej: 2,8)</span></label>
+      <input id="hm" type="number" min="0" step="any" inputmode="decimal" value="${h.mult}" oninput="hMultLibre(this.value)">
+      <details class="hr-det"><summary>Referencias</summary><ul>${REFS_H3.map(([x,t])=>`<li>×${coma(x)} → ${t}</li>`).join('')}</ul></details></div>
+    <div class="card hv-res"><h3 style="margin-bottom:6px">Resultados</h3><div id="h3res"></div>
+      <details class="hr-det"><summary>¿Cómo se calcula?</summary><ul>
+        <li>Material = gramos ÷ 1000 × precio del kg</li><li>Luz = consumo (kW) × horas × precio del kWh</li>
+        <li>Desgaste = repuestos ÷ vida útil (horas) × horas de impresión</li><li>Margen de error = % sobre (material + luz + desgaste)</li>
+        <li>Total a cobrar = costo total × multiplicador + insumos × 1,30</li><li>Precio por canal = (total a cobrar + cargo fijo) ÷ (1 − comisión). Las comisiones se editan en Precios.</li></ul></details></div>
+  </div></div>`;
+  pintarH3();
 }
 
 /* ---------- Precios y canales ---------- */
