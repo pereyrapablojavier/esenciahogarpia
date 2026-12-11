@@ -257,7 +257,7 @@ input[readonly]{background:var(--bg);color:var(--gray)}
    de acceso (RLS) de la base, que solo dejan entrar a los correos autorizados. */
 /* Versión de esta copia de la app. Subirla en cada publicación: así los navegadores con una copia vieja
    guardada se dan cuenta y muestran el aviso "Hay una versión nueva". */
-const APP_VERSION='2026-12-11.1';
+const APP_VERSION='2026-12-11.2';
 document.querySelectorAll('.ver').forEach(e=>e.textContent='Versión '+APP_VERSION);
 async function chequearVersion(){
   try{
@@ -1077,7 +1077,7 @@ function vVentas(){
    Calculadora de impresión 3D. Costo = material + luz + desgaste de la máquina + un margen de error (%).
    Total a cobrar = costo × multiplicador + insumos × 1,30. Por cada canal de venta se suma su comisión y su cargo fijo
    (los de Precios), para que lo que quede sea el total a cobrar. Los "perfiles" guardan los gastos fijos en la base. */
-const MODELOS_IMP=[['a1','Bambu Lab A1 (95 W)',95],['otro','Otro / Personalizado',null]];   // para sumar una impresora: [clave, nombre, watts]
+const MODELOS_IMP=[['a1','Bambu Lab A1 (95 W)',95],['p1s','Bambu Lab P1S (100 W)',100],['otro','Otro / Personalizado',null]];   // para sumar una impresora: [clave, nombre, watts]
 const MULTS_H3=[2,2.5,3,3.5,4,5];
 const REFS_H3=[[2,'Alto volumen / descuento'],[2.5,'Volumen medio'],[3,'Mayorista'],[3.5,'Intermedio'],[4,'Minorista'],[5,'Llaveros / piezas chicas']];
 const H3_DEF={filamento:30000,kwh:170,modelo:'a1',watts:95,vida:4320,repuestos:150000,error:5};
