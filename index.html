@@ -257,7 +257,7 @@ input[readonly]{background:var(--bg);color:var(--gray)}
    de acceso (RLS) de la base, que solo dejan entrar a los correos autorizados. */
 /* Versión de esta copia de la app. Subirla en cada publicación: así los navegadores con una copia vieja
    guardada se dan cuenta y muestran el aviso "Hay una versión nueva". */
-const APP_VERSION='2026-12-11.2';
+const APP_VERSION='2026-12-11.3';
 document.querySelectorAll('.ver').forEach(e=>e.textContent='Versión '+APP_VERSION);
 async function chequearVersion(){
   try{
@@ -326,7 +326,7 @@ async function load(){
   S.canales=can.map(c=>({id:c.id,nombre:c.nombre,com:+c.comision,fijo:+c.fijo}));
   S.filamentos=fil.map(f=>({id:f.id,marca:f.marca,material:f.material,color:f.color,hex:f.hex,costoKg:+f.costo_kg,rollo:+f.rollo,resta:+f.resta})).sort((a,b)=>a.id-b.id);
   S.insumos=ins.map(i=>({id:i.id,nombre:i.nombre,cat:i.cat,un:i.un,cant:+i.cant,min:+i.min,costo:+i.costo})).sort((a,b)=>a.id-b.id);
-  S.productos=pro.map(p=>({id:p.id,nombre:p.nombre,linea:p.linea,horas:+p.horas,directo:+p.directo,stock:p.stock,activo:p.activo!==false,variante:p.variante||'',imagen:p.imagen_url||'',tags:p.tags||[],esCombo:!!p.es_combo,
+  S.productos=pro.map(p=>({id:p.id,nombre:p.nombre,linea:p.linea,horas:+p.horas,directo:+p.directo,stock:p.stock,activo:p.activo!==false,variante:p.variante||'',imagen:p.imagen_url||'',calc3d:p.calc3d||null,tags:p.tags||[],esCombo:!!p.es_combo,
     comps:cco.filter(x=>x.combo_id===p.id).map(x=>({p:x.producto_id,q:x.q})),
     fil:pf.filter(x=>x.producto_id===p.id).map(x=>({id:x.filamento_id,g:+x.g})),
     ins:pi.filter(x=>x.producto_id===p.id).map(x=>({id:x.insumo_id,q:+x.q})),
@@ -605,7 +605,7 @@ function famCard(nombre,vs){
       if(p.esCombo)return `<div class="alert" style="align-items:center;gap:10px"><div style="flex:1;min-width:0"><b>${esc(p.variante||'Combo')}</b><div class="muted">${p.comps.map(c=>c.q+'× '+esc(nom(byId(S.productos,c.p)))).join(' + ')}${p.directo?' · extra '+money(p.directo):''}${linkFoto(p)}</div></div>
       <div class="r" style="white-space:nowrap"><div class="muted">${stockEff(p)} u. posibles</div><b>${money(costo(p))}</b></div>
       <button class="btn ghost sm" onclick="editCombo(${p.id})">Editar</button></div>`;
-      const det=[...p.fil.map(x=>`${x.g} g ${esc(nomFil(byId(S.filamentos,x.id)))}`),p.horas?`${p.horas} h`:null,...p.ins.map(x=>{const i=byId(S.insumos,x.id);return `${x.q} ${esc(i?.un||'')} ${esc((i?.nombre||'?').toLowerCase())}`}),p.directo?`directo ${money(p.directo)}`:null].filter(Boolean);
+      const det=[...p.fil.map(x=>`${x.g} g ${esc(nomFil(byId(S.filamentos,x.id)))}`),p.horas?`${p.horas} h`:null,...p.ins.map(x=>{const i=byId(S.insumos,x.id);return `${x.q} ${esc(i?.un||'')} ${esc((i?.nombre||'?').toLowerCase())}`}),p.directo?`directo ${money(p.directo)}`:null,p.calc3d?'calculadora 3D':null].filter(Boolean);
       return `<div class="alert" style="align-items:center;gap:10px"><div style="flex:1;min-width:0"><b>${esc(p.variante||'Única')}</b><div class="muted">${det.join(' · ')||'sin receta'}${linkFoto(p)}</div></div>
       <div class="r" style="white-space:nowrap"><div class="muted">${p.stock} u. listas</div><b>${money(costo(p))}</b></div>
       <button class="btn ghost sm" onclick="editProd(${p.id})">Editar</button></div>`}).join('')}
@@ -1081,7 +1081,7 @@ const MODELOS_IMP=[['a1','Bambu Lab A1 (95 W)',95],['p1s','Bambu Lab P1S (100 W)
 const MULTS_H3=[2,2.5,3,3.5,4,5];
 const REFS_H3=[[2,'Alto volumen / descuento'],[2.5,'Volumen medio'],[3,'Mayorista'],[3.5,'Intermedio'],[4,'Minorista'],[5,'Llaveros / piezas chicas']];
 const H3_DEF={filamento:30000,kwh:170,modelo:'a1',watts:95,vida:4320,repuestos:150000,error:5};
-S.h3={...H3_DEF,perfil:'',horas:0,minutos:0,gramos:0,insumos:0,mult:3.5};
+S.h3={...H3_DEF,perfil:'',horas:0,minutos:0,gramos:0,insumos:0,mult:3.5,producto:'',redondeo:1};
 S.perfiles3d=[];
 const nH=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)&&x>=0?x:0};
 const m2=n=>'$ '+(+n||0).toLocaleString('es-AR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -1095,12 +1095,57 @@ function calcH3(){
 }
 function pintarH3(){
   const el=$('#h3res');if(!el)return;
-  const r=calcH3(),h=S.h3,fila=(t,v,cl='')=>`<div class="hr-row ${cl}"><span>${t}</span><b>${m2(v)}</b></div>`;
+  const r=calcH3(),h=S.h3,prod=h.producto?byId(S.productos,h.producto):null,fila=(t,v,cl='')=>`<div class="hr-row ${cl}"><span>${t}</span><b>${m2(v)}</b></div>`;
+  const preciosCarga=preciosH3(r);
   el.innerHTML=`${fila('Precio material',r.material)}${fila('Precio luz',r.luz)}${fila('Desgaste máquina',r.desgaste)}${fila('Margen de error ('+coma(h.error)+'%)',r.err)}
     <div class="hr-sep"></div>${fila('Costo total (sin insumos)',r.costo,'tot')}${fila('Insumos (+30%)',r.insumos)}
     <div class="hr-big"><small>TOTAL A COBRAR</small><div>${m2(r.cobrar)}</div><span>Ganancia ${m2(r.ganancia)}${r.cobrar>0?' · '+Math.round(r.ganancia/r.cobrar*100)+'% del precio':''}</span></div>
+    ${prod?`<div class="muted" style="font-size:12px;margin-top:8px">Costo que se cargaría en «${esc(nom(prod))}»: <b>${m2(r.costo+h.insumos)}</b> (hoy ${money(costo(prod))})</div>`:''}
     ${S.canales.map(c=>{const p=c.com>=100?null:(r.cobrar+c.fijo)/(1-c.com/100);
-      return `<div class="hr-ch"><small>PRECIO ${esc(c.nombre).toUpperCase()}</small><div>${p==null?'—':m2(p)}</div><span>${c.com||c.fijo?`Ya incluye ${coma(c.com)}% de comisión${c.fijo?' + '+money(c.fijo)+' fijos':''}`:'Sin comisión'}</span></div>`}).join('')}`;
+      return `<div class="hr-ch"><small>PRECIO ${esc(c.nombre).toUpperCase()}</small><div>${p==null?'—':m2(p)}</div><span>${c.com||c.fijo?`Ya incluye ${coma(c.com)}% de comisión${c.fijo?' + '+money(c.fijo)+' fijos':''}`:'Sin comisión'}</span>
+        ${prod&&preciosCarga[c.id]!=null?`<span style="display:block;margin-top:3px">Se cargaría como <b>${money(preciosCarga[c.id])}</b> · hoy: ${prod.precios[c.id]?money(prod.precios[c.id]):'sin precio'}</span>`:''}</div>`}).join('')}`;
+}
+/* Precio de cada canal tal como se carga en el producto (con el redondeo elegido). */
+function redondearH3(x){const m=S.h3.redondeo||1;return Math.round(x/m)*m}
+function preciosH3(r){const o={};S.canales.forEach(c=>{if(c.com<100)o[c.id]=redondearH3((r.cobrar+c.fijo)/(1-c.com/100))});return o}
+const prods3D=()=>S.productos.filter(p=>p.activo&&!p.esCombo&&p.linea==='3D');
+const calcDatosH3=()=>({perfil:S.h3.perfil||null,horas:S.h3.horas,minutos:S.h3.minutos,gramos:S.h3.gramos,insumos:S.h3.insumos,mult:S.h3.mult,redondeo:S.h3.redondeo});
+function hProducto(id){
+  const p=id?byId(S.productos,id):null;S.h3.producto=p?p.id:'';
+  if(p&&p.calc3d){   // el producto ya estaba asociado: se carga su perfil y los datos de su pieza
+    const c=p.calc3d,pf=c.perfil?byId(S.perfiles3d,c.perfil):null;
+    if(pf){aplicarPerfilH3(pf);recordarPerfilH3(pf.id)}else if(c.perfil)toast('El perfil asociado ya no existe: se usan los gastos fijos que ves ahora.');
+    ['horas','minutos','gramos','insumos'].forEach(k=>S.h3[k]=nH(c[k]));S.h3.mult=nH(c.mult)||S.h3.mult;S.h3.redondeo=nH(c.redondeo)||1;
+  }
+  render();
+}
+function hRedondeo(v){S.h3.redondeo=nH(v)||1;pintarH3()}
+function asociarH3(){
+  const id=S.h3.producto;if(!id)return toast('Elegí primero un producto 3D.');
+  if(!S.h3.perfil)return toast('Elegí o guardá un perfil primero: el producto queda asociado a ese perfil.');
+  act(async()=>{await ok(sb.from('productos').update({calc3d:calcDatosH3()}).eq('id',id));toast('Listo: el producto quedó asociado al perfil y a los datos de la pieza.')});
+}
+function aplicarH3(){
+  const p=byId(S.productos,S.h3.producto);if(!p)return toast('Elegí primero un producto 3D.');
+  if(!S.h3.perfil)return toast('Elegí o guardá un perfil primero: el producto queda asociado a ese perfil.');
+  const r=calcH3();if(!(r.costo>0))return toast('Cargá las horas y los gramos de la pieza para poder calcular.');
+  const precios=preciosH3(r),costoNuevo=Math.round((r.costo+S.h3.insumos)*100)/100;
+  const hermanos=S.productos.filter(x=>x.activo&&!x.esCombo&&x.id!==p.id&&x.nombre===p.nombre);
+  S._h3ap={id:p.id,hermanos:hermanos.map(x=>x.id),costo:costoNuevo,precios,calc:calcDatosH3()};
+  const tieneReceta=p.fil.length||p.ins.length||p.horas>0,fila=(t,a,b)=>`<tr><td>${t}</td><td class="r muted">${a}</td><td class="r"><b>${b}</b></td></tr>`;
+  openModal(`<h2>Aplicar al producto</h2><p class="muted" style="margin-bottom:10px">«${esc(nom(p))}» · perfil «${esc(byId(S.perfiles3d,S.h3.perfil)?.nombre||'')}»</p>
+    <table><thead><tr><th></th><th class="r">Hoy</th><th class="r">Nuevo</th></tr></thead><tbody>${fila('Costo',money(costo(p)),money(costoNuevo))}${S.canales.map(c=>fila('Precio '+esc(c.nombre),p.precios[c.id]?money(p.precios[c.id]):'—',precios[c.id]!=null?money(precios[c.id]):'—')).join('')}</tbody></table>
+    ${tieneReceta?'<div class="note" style="background:#fbecd8;margin-top:12px">Este producto tiene receta u horas cargadas. Se quitan, porque el costo calculado ya incluye material, luz, desgaste e insumos; si no, se sumarían dos veces.</div>':''}
+    ${hermanos.length?`<label style="display:flex;gap:8px;align-items:flex-start;margin-top:12px;font-size:14px;color:var(--ink)"><input id="hhm" type="checkbox" style="width:auto;margin-top:3px"><span>Aplicar lo mismo a las otras ${hermanos.length} variantes de «${esc(p.nombre)}» <span class="muted">(${hermanos.map(x=>esc(x.variante||'Única')).join(', ')})</span></span></label>`:''}
+    <div class="acts"><button class="btn ghost" onclick="closeModal()">Cancelar</button><button class="btn" onclick="confirmarAplicarH3()">Aplicar</button></div>`);
+}
+function confirmarAplicarH3(){
+  const ap=S._h3ap;if(!ap)return;
+  const ids=[ap.id,...($('#hhm')&&$('#hhm').checked?ap.hermanos:[])];closeModal();
+  act(async()=>{
+    for(const id of ids)await ok(sb.rpc('aplicar_calculo_3d',{p_id:id,p_calc:ap.calc,p_directo:ap.costo,p_precios:ap.precios}));
+    toast(ids.length>1?`Listo: costo y precios aplicados a ${ids.length} productos.`:'Listo: costo y precios aplicados al producto.');
+  });
 }
 function hSet(k,v){S.h3[k]=nH(v);pintarH3()}
 function hModelo(v){
@@ -1140,16 +1185,26 @@ function confirmarPerfilH3(){
   act(async()=>{const r=await ok(sb.from('perfiles_calculadora').insert({nombre,datos}).select('id').single());S.h3.perfil=r.id;recordarPerfilH3(r.id);toast('Perfil guardado.')});
 }
 function askDelPerfil(){const p=byId(S.perfiles3d,S.h3.perfil);if(!p)return;
-  openModal(`<h2>¿Eliminar el perfil «${esc(p.nombre)}»?</h2><p class="muted">Se borra el perfil guardado; los números que ves ahora en pantalla no cambian.</p>
+  const vinc=S.productos.filter(x=>x.calc3d&&x.calc3d.perfil==p.id).length;
+  openModal(`<h2>¿Eliminar el perfil «${esc(p.nombre)}»?</h2><p class="muted">Se borra el perfil guardado; los números que ves ahora en pantalla no cambian.${vinc?` Hay <b>${vinc}</b> producto${vinc===1?'':'s'} asociado${vinc===1?'':'s'} a este perfil: conservan su costo y sus precios, pero quedan sin perfil.`:''}</p>
     <div class="acts"><button class="btn ghost" onclick="closeModal()">Cancelar</button><button class="btn" style="background:#b84a47" onclick="doDelPerfil(${p.id})">Sí, eliminar</button></div>`)}
 function doDelPerfil(id){closeModal();S.h3.perfil='';recordarPerfilH3('');act(()=>ok(sb.from('perfiles_calculadora').delete().eq('id',id)))}
 function vHerramientas(){
   if(!S._h3ini){S._h3ini=true;try{const p=byId(S.perfiles3d,localStorage.getItem('pia_perfil3d'));if(p)aplicarPerfilH3(p)}catch(e){}}
+  if(S.h3.producto&&!byId(S.productos,S.h3.producto))S.h3.producto='';   // el producto elegido ya no existe
   const h=S.h3,mod=MODELOS_IMP.find(m=>m[0]===h.modelo)||MODELOS_IMP[MODELOS_IMP.length-1],fija=mod[2]!=null;
+  const prodSel=h.producto?byId(S.productos,h.producto):null,asocPerfil=prodSel&&prodSel.calc3d&&prodSel.calc3d.perfil?byId(S.perfiles3d,prodSel.calc3d.perfil):null;
   const campo=(id,k,lbl,ayuda='')=>`<div><label>${lbl}</label><input id="${id}" type="number" min="0" step="any" inputmode="decimal" placeholder="0" value="${h[k]||''}" oninput="hSet('${k}',this.value)">${ayuda?`<div class="muted" style="font-size:11px;margin-top:3px">${ayuda}</div>`:''}</div>`;
   $('#main').innerHTML=`<div class="top"><div><h1>Herramientas</h1><div class="muted">Calculadoras y ayudas para el trabajo de todos los días</div></div></div>
   <div class="tabs"><button class="on">Calculadora de impresión 3D</button></div>
   <div class="hv"><div class="hv-c">
+    <div class="card"><h3 style="margin-bottom:4px">Producto 3D</h3>
+      <div class="muted" style="font-size:12px;margin-bottom:8px">Elegí un producto para asociarle el perfil y cargarle el costo y los precios calculados.</div>
+      ${picker([{v:'',t:'— Sin producto (solo calcular) —'},...prods3D().map(p=>({v:p.id,t:nom(p)}))],h.producto||'','onchange="hProducto(this.value)"')}
+      ${prodSel?`<div class="muted" style="margin-top:8px;font-size:13px">Costo en la app: <b>${money(costo(prodSel))}</b>${prodSel.calc3d?` · <span class="tag listo">asociado${asocPerfil?' a «'+esc(asocPerfil.nombre)+'»':''}</span>`:''}<br>Precios hoy: ${S.canales.map(c=>esc(c.nombre)+' '+(prodSel.precios[c.id]?money(prodSel.precios[c.id]):'—')).join(' · ')}</div>
+        <div style="margin-top:10px"><label>Redondear los precios a</label><select onchange="hRedondeo(this.value)">${[[1,'$1 (sin redondeo)'],[10,'$10'],[50,'$50'],[100,'$100']].map(([v,t])=>`<option value="${v}" ${v===h.redondeo?'selected':''}>${t}</option>`).join('')}</select></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="btn ghost sm" onclick="asociarH3()" title="Guarda el perfil y los datos de la pieza en el producto, sin tocar su costo ni sus precios">Asociar al producto</button><button class="btn sm" onclick="aplicarH3()">Aplicar costo y precios</button></div>`:''}
+    </div>
     <div class="card"><div class="hv-t"><h3>Perfil</h3><button class="btn ghost sm" onclick="nuevoPerfilH3()">+ Nuevo</button></div>
       <select onchange="hPerfil(this.value)"><option value="">-- Nuevo perfil --</option>${S.perfiles3d.map(p=>`<option value="${p.id}" ${p.id==h.perfil?'selected':''}>${esc(p.nombre)}</option>`).join('')}</select>
       <div style="display:flex;gap:8px;margin-top:10px"><button class="btn" style="flex:1" onclick="guardarPerfilH3()">${h.perfil?'Actualizar perfil':'Guardar perfil'}</button>${h.perfil?'<button class="btn ghost" onclick="askDelPerfil()">Eliminar</button>':''}</div>
