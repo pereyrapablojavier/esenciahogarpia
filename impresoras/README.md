@@ -21,6 +21,13 @@ Puente local que se conecta por **MQTT/TLS (puerto 8883)** a cada impresora y mu
 - **Windows:** doble clic en `iniciar-windows.bat`. **Mac:** `iniciar.command`. **Linux:** `./iniciar.sh`.
 - La primera vez instala lo necesario y pregunta IP, serial y código (se repite con `node configurar.js`). Hace falta [Node.js](https://nodejs.org) 18+.
 
+## Instalarlo como app
+El panel se puede instalar como una app, con su ícono (un cubo) y ventana propia:
+- **Computadora (Chrome o Edge):** abrí `http://localhost:3000` en la computadora del puente y tocá **"Instalar app"** (arriba a la derecha) o el ícono de instalar de la barra de direcciones.
+- **Celular o computadora usando la dirección de red** (`http://192.168...`): los navegadores solo ofrecen la instalación completa en `localhost` o en https. Desde ahí, menú del navegador → **"Agregar a pantalla de inicio"**: crea un acceso directo con el ícono que abre el panel.
+- **iPhone/iPad:** Compartir → **Agregar a pantalla de inicio**.
+La app abre el panel del puente, así que el puente tiene que estar encendido (ver abajo cómo hacer que arranque solo). No guarda datos en el dispositivo.
+
 ## Que arranque solo al prender la computadora
 Así el historial no se pierde por olvidarte de abrirlo (corre sin ventana; el registro queda en `data/puente.log`).
 - **Windows:** doble clic en `instalar-inicio-windows.bat` (se quita con `desinstalar-inicio-windows.bat`, que además lo detiene).
@@ -58,7 +65,7 @@ src/modelo3d.js    vista 3D (FTPS + lectura del .3mf)
 src/eventos.js     avisos guardados
 src/camara.js      video de la cámara (puerto 6000)
 src/servidor.js    HTTP: panel, API y permisos
-public/            panel (index.html, app.css, app.js, visor3d.js)
+public/            panel (index.html, app.css, app.js, visor3d.js) y app instalable (manifest.json, sw.js, íconos)
 public/vendor/     three.js (licencia MIT, incluido para funcionar sin internet)
 configurar.js      asistente de configuración
 ```

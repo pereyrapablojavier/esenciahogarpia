@@ -231,3 +231,21 @@ document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
 pintarAvisos();
 
 fetch('/api/version').then((r) => r.json()).then((j) => { const f = $('footer'); if (f) f.textContent += ' · puente v' + j.version + ' (arrancó ' + fecha(j.inicio) + ')' + (j.ignorar_hms.length ? ' · silenciados: ' + j.ignorar_hms.length : ''); }).catch(() => {});
+
+/* ---------- instalar como app ---------- */
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(() => {});
+const yaInstalada = () => window.matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+let ofertaInstalar = null;
+const btnInst = $('#instalar');
+if (!yaInstalada()) btnInst.hidden = false;
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); ofertaInstalar = e; });
+window.addEventListener('appinstalled', () => { btnInst.hidden = true; avisar('App instalada', 'Ya podés abrirla desde su ícono.', 'ok'); });
+btnInst.onclick = async () => {
+  if (ofertaInstalar) { ofertaInstalar.prompt(); await ofertaInstalar.userChoice; ofertaInstalar = null; return; }
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  alert(ios
+    ? 'En iPhone/iPad: tocá el botón Compartir (el cuadrado con la flecha) y elegí "Agregar a pantalla de inicio".'
+    : window.isSecureContext
+      ? 'Abrí el menú del navegador (⋮ o ⋯) y elegí "Instalar app" o "Agregar a pantalla de inicio".'
+      : 'Este navegador solo deja instalar desde la dirección http://localhost:3000 (en la computadora del puente). Desde el celular, abrí el menú del navegador y elegí "Agregar a pantalla de inicio": crea un acceso directo.');
+};
