@@ -1,50 +1,21 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#6e6043">
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6e6043">
 <title>Impresoras · Esencia Hogar PIA</title>
-<style>
-:root{--m:#6e6043;--g:#9b9a9a;--c:#f6f1e7;--ok:#4a7c59;--warn:#b7791f;--bad:#b23a3a}
-*{box-sizing:border-box}body{margin:0;background:var(--c);color:#3a3326;font-family:Rubik,system-ui,sans-serif}
-header{background:var(--m);color:#fff;padding:14px 20px;font-family:Niramit,Rubik,sans-serif;font-size:20px}
-main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:16px;padding:16px;max-width:1100px;margin:auto}
-.card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px #0002}
-.top{display:flex;justify-content:space-between;align-items:center}
-h2{margin:0;font-family:Niramit,Rubik,sans-serif;color:var(--m)}
-.b{padding:3px 10px;border-radius:99px;color:#fff;font-size:13px;background:var(--g)}
-.b.run{background:var(--ok)}.b.pau{background:var(--warn)}.b.err{background:var(--bad)}
-.sub{color:var(--g);font-size:13px;margin:2px 0 10px}
-.bar{height:12px;background:#eee;border-radius:6px;overflow:hidden;margin:6px 0}.bar>i{display:block;height:100%;background:var(--m)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.k{background:var(--c);border-radius:8px;padding:8px}.k small{display:block;color:var(--g);font-size:12px}.k b{font-size:17px}
-.ams{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
-.t{width:46px;text-align:center;font-size:11px}.t i{display:block;width:34px;height:34px;border-radius:50%;margin:0 auto 2px;border:2px solid #0003}
-.off{opacity:.5}
-</style></head><body>
-<header>Impresoras 3D · Esencia Hogar PIA</header><main id="m"><p>Conectando…</p></main>
-<script>
-const EST={IDLE:'Libre',RUNNING:'Imprimiendo',PAUSE:'Pausada',FINISH:'Terminada',FAILED:'Falló',PREPARE:'Preparando',SLICING:'Procesando'};
-const v=(x,u='')=>x==null?'—':x+u;
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function tiempo(min){if(min==null)return'—';const h=Math.floor(min/60);return h?`${h} h ${min%60} min`:`${min} min`}
-function card(p){
-  const cls=!p.conectado?'':p.estado==='RUNNING'?'run':p.estado==='PAUSE'?'pau':(p.estado==='FAILED'||p.error)?'err':'';
-  const txt=!p.conectado?'Sin conexión':(EST[p.estado]||p.estado||'…');
-  const ams=p.ams.map(u=>`<div class="sub">AMS ${u.id} · humedad ${v(u.humedad)}</div><div class="ams">${u.bandejas.map(t=>
-   `<div class="t" title="${esc(t.marca)}"><i style="background:${t.color||'#ddd'}"></i>${esc(t.tipo||'—')}<br>${v(t.resto,'%')}</div>`).join('')}</div>`).join('');
-  return `<section class="card ${p.conectado?'':'off'}"><div class="top"><h2>${esc(p.nombre)}</h2><span class="b ${cls}">${txt}</span></div>
-  <div class="sub">${esc(p.modelo)} · ${esc(p.ip)}${p.error_conexion&&!p.conectado?' · '+esc(p.error_conexion):''}</div>
-  ${p.archivo?`<div>${esc(p.archivo)}</div>`:''}
-  <div class="bar"><i style="width:${p.progreso||0}%"></i></div>
-  <div class="sub">${v(p.progreso,'%')} · capa ${v(p.capa)}/${v(p.capas)} · faltan ${tiempo(p.minutos_restantes)}</div>
-  <div class="grid">
-   <div class="k"><small>Boquilla</small><b>${v(p.boquilla,'°')} / ${v(p.boquilla_obj,'°')}</b></div>
-   <div class="k"><small>Cama</small><b>${v(p.cama,'°')} / ${v(p.cama_obj,'°')}</b></div>
-   <div class="k"><small>Cámara</small><b>${v(p.camara,'°')}</b></div>
-   <div class="k"><small>Velocidad</small><b>${v(p.velocidad)}</b></div>
-   <div class="k"><small>Vent. pieza / aux</small><b>${v(p.ventiladores.pieza,'%')} / ${v(p.ventiladores.aux,'%')}</b></div>
-   <div class="k"><small>Wi-Fi · Luz</small><b>${v(p.wifi)} · ${p.luz==='on'?'on':p.luz==='off'?'off':'—'}</b></div>
-  </div>
-  ${p.hms||p.error?`<div class="sub" style="color:var(--bad)">Avisos de la impresora: ${p.hms} · error ${p.error}</div>`:''}
-  ${ams}</section>`}
-const es=new EventSource('/events');
-es.onmessage=e=>{document.getElementById('m').innerHTML=JSON.parse(e.data).map(card).join('')};
-</script></body></html>
+<link rel="stylesheet" href="/app.css">
+</head><body>
+<header>
+  <h1>Impresoras 3D</h1>
+  <nav>
+    <button class="tab on" data-tab="vivo">En vivo</button>
+    <button class="tab" data-tab="hist">Historial</button>
+  </nav>
+  <button id="avisos" class="chip" title="Sonido y notificaciones cuando termine, falle o se pause una impresión">🔕 Avisos</button>
+</header>
+<div id="toasts"></div>
+<main id="vivo"><p class="vacio">Conectando…</p></main>
+<main id="hist" hidden></main>
+<footer>© 2026 Esencia Hogar PIA · Todos los derechos reservados</footer>
+<script src="/app.js"></script>
+</body></html>

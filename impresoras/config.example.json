@@ -1,6 +1,7 @@
 {
   "puerto": 3000,
   "escuchar": "0.0.0.0",
+  "pin": "1234",
   "impresoras": [
     { "nombre": "P1S", "modelo": "P1S", "ip": "192.168.0.50", "serial": "SERIAL_DE_LA_P1S", "codigo": "CODIGO_DE_ACCESO" },
     { "nombre": "A1",  "modelo": "A1",  "ip": "192.168.0.51", "serial": "SERIAL_DE_LA_A1",  "codigo": "CODIGO_DE_ACCESO" }

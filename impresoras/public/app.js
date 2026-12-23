@@ -1,0 +1,185 @@
+'use strict';
+const EST = { IDLE: 'Libre', RUNNING: 'Imprimiendo', PAUSE: 'Pausada', FINISH: 'Terminada', FAILED: 'Falló', PREPARE: 'Preparando', SLICING: 'Procesando' };
+const VEL = { 1: 'Silencioso', 2: 'Estándar', 3: 'Deportivo', 4: 'Ludicrous' };
+const LUZ = { chamber_light: 'Luz cámara', work_light: 'Luz cabezal' };
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const v = (x, u = '') => (x == null ? '—' : x + u);
+const tiempo = (min) => { if (min == null) return '—'; const h = Math.floor(min / 60); return h ? `${h} h ${min % 60} min` : `${min} min`; };
+const fecha = (ms) => (ms ? new Date(ms).toLocaleString('es-AR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—');
+
+/* ---------- avisos ---------- */
+let avisosOn = localStorage.getItem('pia_avisos') === '1';
+let audio;
+function pintarAvisos() { const b = $('#avisos'); b.textContent = (avisosOn ? '🔔' : '🔕') + ' Avisos'; b.classList.toggle('on', avisosOn); }
+$('#avisos').onclick = async () => {
+  avisosOn = !avisosOn; localStorage.setItem('pia_avisos', avisosOn ? '1' : '0'); pintarAvisos();
+  if (avisosOn) {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
+    avisar('Avisos activados', 'Vas a oír un sonido y ver una notificación.', 'ok');
+  }
+};
+function pitido() {
+  if (!audio) return;
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(audio.destination);
+  o.start(); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.6); o.stop(audio.currentTime + 0.6);
+}
+function avisar(titulo, texto, tipo = '') {
+  const d = document.createElement('div');
+  d.className = 'toast ' + tipo; d.innerHTML = `<b>${esc(titulo)}</b><br>${esc(texto)}`;
+  $('#toasts').appendChild(d); setTimeout(() => d.remove(), 8000);
+  if (!avisosOn) return;
+  pitido();
+  if ('Notification' in window && Notification.permission === 'granted') { try { new Notification(titulo, { body: texto }); } catch (_) { /* celular sin permiso */ } }
+}
+const previo = {};                       // serial -> estado anterior, para detectar cambios
+function detectar(p) {
+  const a = previo[p.serial]; previo[p.serial] = { estado: p.estado, hms: p.hms, error: p.error, conectado: p.conectado, bandeja: null };
+  if (!a) return;
+  const n = p.nombre, activo = (e) => e === 'RUNNING' || e === 'PAUSE';
+  if (a.estado !== p.estado) {
+    if (p.estado === 'FINISH' && activo(a.estado)) avisar(`${n}: terminó`, p.archivo || 'Impresión finalizada', 'ok');
+    else if (p.estado === 'FAILED') avisar(`${n}: falló`, p.archivo || 'La impresión falló', 'bad');
+    else if (p.estado === 'PAUSE') avisar(`${n}: pausada`, p.archivo || '', 'warn');
+  }
+  if (p.hms > a.hms || (p.error && p.error !== a.error)) avisar(`${n}: aviso de la impresora`, 'Revisá la pantalla de la impresora.', 'bad');
+  if (a.conectado && !p.conectado && activo(a.estado)) avisar(`${n}: sin conexión`, 'Se perdió la conexión mientras imprimía.', 'bad');
+  const b = p.bandeja;
+  if (p.estado === 'RUNNING' && b && b.resto != null && b.resto <= 10 && !alertaFil[p.serial + b.id]) {
+    alertaFil[p.serial + b.id] = 1; avisar(`${n}: poco filamento`, `Queda ${b.resto}% de ${b.tipo}.`, 'warn');
+  } else if (b && b.resto > 10) delete alertaFil[p.serial + b.id];
+}
+const alertaFil = {};
+
+/* ---------- controles ---------- */
+let permiso = 'bloqueado';
+fetch('/api/permisos').then((r) => r.json()).then((j) => { permiso = j.control; actualizarControles(); });
+async function enviar(serial, cuerpo) {
+  const pin = sessionStorage.getItem('pia_pin');
+  const r = await fetch(`/api/impresoras/${encodeURIComponent(serial)}/comando`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pin': pin || '' }, body: JSON.stringify(cuerpo),
+  });
+  if (r.status === 401 || (permiso === 'pin' && !pin)) {
+    const nuevo = prompt('PIN para controlar las impresoras:');
+    if (nuevo == null) return;
+    sessionStorage.setItem('pia_pin', nuevo);
+    return enviar(serial, cuerpo);
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) avisar('No se pudo', j.error || 'Error ' + r.status, 'bad');
+  return r.ok;
+}
+function actualizarControles() { document.querySelectorAll('.ctl button,.ctl select').forEach((e) => { e.disabled = permiso === 'bloqueado'; e.title = permiso === 'bloqueado' ? 'Disponible desde la computadora del puente o con un PIN (config.json)' : ''; }); }
+
+/* ---------- tarjetas ---------- */
+const cartas = {};
+function crearCarta(p) {
+  const el = document.createElement('section'); el.className = 'card'; el.dataset.serial = p.serial;
+  el.innerHTML = `
+  <div class="top"><h2></h2><span class="b" data-k="badge"></span></div>
+  <div class="sub" data-k="info"></div>
+  <div class="arch" data-k="arch"></div>
+  <div class="bar"><i data-k="bar"></i></div>
+  <div class="sub" data-k="prog"></div>
+  <div class="grid">
+    <div class="k"><small>Boquilla</small><b data-k="boq"></b></div>
+    <div class="k"><small>Cama</small><b data-k="cama"></b></div>
+    <div class="k"><small>Cámara</small><b data-k="camara"></b></div>
+    <div class="k"><small>Velocidad</small><b data-k="vel"></b></div>
+    <div class="k"><small>Vent. pieza / aux</small><b data-k="vent"></b></div>
+    <div class="k"><small>Wi-Fi</small><b data-k="wifi"></b></div>
+  </div>
+  <div class="graf"><small>Temperaturas (últimos 10 min) <span class="leg"><i style="background:#c2562a"></i>boquilla<i style="background:#2a6fc2"></i>cama</span></small>
+    <svg viewBox="0 0 300 80" preserveAspectRatio="none" data-k="graf"></svg></div>
+  <div class="ctl" data-k="ctl">
+    <span data-k="luces" style="display:contents"></span>
+    <button data-a="pausar">⏸ Pausar</button>
+    <button data-a="reanudar">▶ Reanudar</button>
+    <button data-a="cancelar" class="peligro">✖ Cancelar</button>
+    <select data-a="velocidad" title="Velocidad de impresión"><option value="">Velocidad…</option>
+      ${Object.entries(VEL).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
+  </div>
+  <div class="cam"><button class="chip" style="background:var(--m)" data-k="camBtn">📷 Ver cámara</button><div data-k="camBox"></div></div>
+  <div class="aviso" data-k="aviso"></div>
+  <div data-k="ams" style="margin-top:10px"></div>`;
+  $('h2', el).textContent = p.nombre;
+
+  el.addEventListener('click', async (e) => {
+    const b = e.target.closest('button'); if (!b) return;
+    const s = p.serial, a = b.dataset.a;
+    if (b.dataset.luz) return enviar(s, { accion: 'luz', nodo: b.dataset.luz, modo: b.classList.contains('on') ? 'off' : 'on' });
+    if (a === 'cancelar' && !confirm(`¿Cancelar la impresión en ${p.nombre}? No se puede deshacer.`)) return;
+    if (a === 'pausar' && !confirm(`¿Pausar la impresión en ${p.nombre}?`)) return;
+    if (a) enviar(s, { accion: a });
+    if (b.dataset.k === 'camBtn') {
+      const box = $('[data-k=camBox]', el);
+      if (box.firstChild) { box.innerHTML = ''; b.textContent = '📷 Ver cámara'; }
+      else { box.innerHTML = `<img alt="Cámara de ${esc(p.nombre)}" src="/camara/${encodeURIComponent(s)}?t=${Date.now()}">`; b.textContent = '✖ Ocultar cámara'; }
+    }
+  });
+  $('select[data-a=velocidad]', el).onchange = (e) => { if (e.target.value) enviar(p.serial, { accion: 'velocidad', valor: e.target.value }); e.target.value = ''; };
+  actualizarControles();
+  return el;
+}
+function grafico(temps) {
+  if (temps.length < 2) return '';
+  const t0 = temps[0][0], t1 = temps[temps.length - 1][0] || t0 + 1;
+  const max = Math.max(60, ...temps.map((s) => Math.max(s[1] || 0, s[2] || 0)));
+  const X = (t) => ((t - t0) / (t1 - t0 || 1) * 298 + 1).toFixed(1), Y = (y) => (78 - (y || 0) / max * 76).toFixed(1);
+  const linea = (i, c) => `<polyline fill="none" stroke="${c}" stroke-width="1.6" points="${temps.map((s) => X(s[0]) + ',' + Y(s[i])).join(' ')}"/>`;
+  return `<text x="2" y="9" font-size="9" fill="#9b9a9a">${Math.round(max)}°</text>` + linea(1, '#c2562a') + linea(2, '#2a6fc2');
+}
+function pintar(p) {
+  let el = cartas[p.serial];
+  if (!el) { el = cartas[p.serial] = crearCarta(p); $('#vivo').appendChild(el); }
+  const set = (k, t) => { const n = $(`[data-k=${k}]`, el); if (n.textContent !== t) n.textContent = t; };
+  const html = (k, h) => { const n = $(`[data-k=${k}]`, el); if (n.dataset.h !== h) { n.dataset.h = h; n.innerHTML = h; } };
+  el.classList.toggle('off', !p.conectado);
+  const badge = $('[data-k=badge]', el);
+  badge.className = 'b ' + (!p.conectado ? '' : p.estado === 'RUNNING' ? 'run' : p.estado === 'PAUSE' ? 'pau' : (p.estado === 'FAILED' || p.error) ? 'err' : '');
+  badge.textContent = !p.conectado ? 'Sin conexión' : (EST[p.estado] || p.estado || '…');
+  set('info', `${p.modelo} · ${p.ip}${p.error_conexion && !p.conectado ? ' · ' + p.error_conexion : ''}`);
+  set('arch', p.archivo || '');
+  $('[data-k=bar]', el).style.width = (p.progreso || 0) + '%';
+  set('prog', `${v(p.progreso, '%')} · capa ${v(p.capa)}/${v(p.capas)} · faltan ${tiempo(p.minutos_restantes)}`);
+  set('boq', `${v(p.boquilla, '°')} / ${v(p.boquilla_obj, '°')}`);
+  set('cama', `${v(p.cama, '°')} / ${v(p.cama_obj, '°')}`);
+  set('camara', v(p.camara, '°'));
+  set('vel', VEL[p.velocidad] || '—');
+  set('vent', `${v(p.ventiladores.pieza, '%')} / ${v(p.ventiladores.aux, '%')}`);
+  set('wifi', v(p.wifi));
+  $('[data-k=graf]', el).innerHTML = grafico(p.temps);
+  html('luces', p.luces.map((l) => `<button data-luz="${esc(l.nodo)}" class="${l.modo === 'on' ? 'on' : ''}">💡 ${esc(LUZ[l.nodo] || l.nodo)}</button>`).join(''));
+  set('aviso', p.hms || p.error ? `Avisos de la impresora: ${p.hms} · error ${p.error}` : '');
+  const act = p.bandeja ? p.bandeja.id : null;
+  html('ams', p.ams.map((u) => `<div class="sub">AMS ${esc(u.id)} · humedad ${v(u.humedad)}</div><div class="ams">${u.bandejas.map((t) =>
+    `<div class="t ${String(Number(u.id) * 4 + Number(t.id)) === act ? 'act' : ''}" title="${esc(t.marca)}"><i style="background:${t.color || '#ddd'}"></i>${esc(t.tipo || '—')}<br>${v(t.resto, '%')}</div>`).join('')}</div>`).join(''));
+  actualizarControles();
+  detectar(p);
+}
+const es = new EventSource('/events');
+es.onmessage = (e) => { const l = JSON.parse(e.data); if ($('#vivo .vacio')) $('#vivo').innerHTML = ''; l.forEach(pintar); };
+
+/* ---------- historial ---------- */
+let timerHist;
+async function cargarHist() {
+  const j = await (await fetch('/api/historial')).json();
+  const res = j.resumen.map((r) => `<div class="card"><h2>${esc(r.impresora)}</h2>
+    <div class="grid"><div class="k"><small>Impresiones</small><b>${r.trabajos}</b></div><div class="k"><small>Horas</small><b>${r.horas}</b></div>
+    <div class="k"><small>Terminadas</small><b>${r.terminadas}</b></div><div class="k"><small>Fallos / canceladas</small><b>${r.fallos} / ${r.canceladas}</b></div></div></div>`).join('');
+  const filas = j.items.map((t) => `<tr><td>${esc(t.impresora)}</td><td class="p">${esc(t.archivo || '—')}</td><td>${fecha(t.inicio)}</td><td>${tiempo(t.minutos)}</td>
+    <td class="r-${esc(t.resultado)}">${esc(t.resultado)}${t.parcial ? ' *' : ''}</td><td>${(t.filamentos || []).map((f) => `<span class="dot" style="background:${f.color || '#ddd'}"></span>${esc(f.tipo)}`).join(' ')}</td></tr>`).join('');
+  $('#hist').innerHTML = `<div class="bar2"><span class="sub">Se registra mientras el puente está encendido. * = ya venía imprimiendo al empezar a mirar.</span><a href="/api/historial.csv">⬇ Descargar para Excel</a></div>
+    <div class="res">${res}</div>
+    <div class="tabla">${j.items.length ? `<table><tr><th>Impresora</th><th>Pieza</th><th>Inicio</th><th>Duración</th><th>Resultado</th><th>Material</th></tr>${filas}</table>` : '<p class="vacio" style="padding:16px">Todavía no hay impresiones registradas.</p>'}</div>`;
+}
+document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
+  document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === b));
+  const hist = b.dataset.tab === 'hist';
+  $('#vivo').hidden = hist; $('#hist').hidden = !hist;
+  clearInterval(timerHist);
+  if (hist) { cargarHist(); timerHist = setInterval(cargarHist, 30000); }
+});
+pintarAvisos();

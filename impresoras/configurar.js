@@ -13,8 +13,9 @@ const ask = (q, d) => new Promise((r) => rl.question(d ? `${q} [${d}]: ` : `${q}
     const codigo = await ask(`  Código de acceso de la ${nombre}`);
     impresoras.push({ nombre, modelo, ip, serial, codigo });
   }
+  const pin = await ask('PIN para controlar las impresoras desde el celular (Enter = solo desde esta computadora)');
   rl.close();
   if (!impresoras.length) { console.log('Nada para guardar.'); return; }
-  fs.writeFileSync(path.join(__dirname, 'config.json'), JSON.stringify({ puerto: 3000, escuchar: '0.0.0.0', impresoras }, null, 2));
+  fs.writeFileSync(path.join(__dirname, 'config.json'), JSON.stringify({ puerto: 3000, escuchar: '0.0.0.0', ...(pin ? { pin } : {}), impresoras }, null, 2));
   console.log('\nListo: config.json guardado.');
 })();
