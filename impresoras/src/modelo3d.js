@@ -50,8 +50,23 @@ function leerObjetos(xml) {
   return objs;
 }
 
+function imagenDe(zip, placa) {
+  const nombres = zip.getEntries().map((e) => e.entryName);
+  const png = [`Metadata/plate_${placa || 1}.png`, 'Metadata/plate_1.png'].find((n) => nombres.includes(n)) || nombres.find((n) => /^Metadata\/plate_\d+\.png$/.test(n));
+  return png ? zip.getEntry(png).getData() : null;
+}
+
 function leerModelo(buf, placa) {
   const zip = new AdmZip(buf);
+  const imagen = imagenDe(zip, placa);
+  try { return { ...leerGeometria(zip, placa), imagen }; }
+  catch (e) {                              // sin geometría pero con imagen: se muestra solo la imagen
+    if (!imagen) throw e;
+    return { objetos: [], bbox: null, imagen, aviso3d: e.message };
+  }
+}
+
+function leerGeometria(zip, placa) {
   const texto = (n) => { const e = zip.getEntry(String(n).replace(/^\//, '')); return e ? e.getData().toString('utf8') : null; };
   const raiz = texto('3D/3dmodel.model');
   if (!raiz) throw httpError(422, 'El archivo no tiene un modelo 3D (¿es un .3mf de Bambu?).');
@@ -103,9 +118,7 @@ function leerModelo(buf, placa) {
   for (const o of objetos) for (let i = 0; i < o.pos.length; i++) {
     const k = i % 3; if (o.pos[i] < min[k]) min[k] = o.pos[i]; if (o.pos[i] > max[k]) max[k] = o.pos[i];
   }
-  const nombres = zip.getEntries().map((e) => e.entryName);
-  const png = [`Metadata/plate_${placa || 1}.png`, 'Metadata/plate_1.png'].find((n) => nombres.includes(n)) || nombres.find((n) => /^Metadata\/plate_\d+\.png$/.test(n));
-  return { objetos, bbox: [min, max], imagen: png ? zip.getEntry(png).getData() : null };
+  return { objetos, bbox: [min, max] };
 }
 
 /* ---------- acceso a la impresora (FTPS) ---------- */
@@ -169,7 +182,7 @@ class Modelos {
   }
 
   paraNavegador(d) {                     // posiciones en base64 (Float32) para que viaje compacto
-    return { archivo: d.archivo, placa: d.placa, bbox: d.bbox, tiene_imagen: !!d.imagen,
+    return { archivo: d.archivo, placa: d.placa, bbox: d.bbox, tiene_imagen: !!d.imagen, aviso3d: d.aviso3d || null,
       objetos: d.objetos.map((o) => ({ nombre: o.nombre, pos: Buffer.from(o.pos.buffer, o.pos.byteOffset, o.pos.byteLength).toString('base64') })) };
   }
 }

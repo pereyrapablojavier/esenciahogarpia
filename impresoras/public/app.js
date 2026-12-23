@@ -114,6 +114,7 @@ function crearCarta(p) {
         if (!r.ok) throw new Error(d.error || 'Error ' + r.status);
         if (!box.firstChild) return;                       // lo cerraron mientras cargaba
         box.innerHTML = (d.tiene_imagen ? `<img alt="Placa" src="/api/impresoras/${encodeURIComponent(s)}/imagen?t=${Date.now()}">` : '') + '<div class="vista3d" style="margin-top:6px"></div><div class="tip">Arrastrá para girar, rueda o pellizco para acercar. ' + esc(d.archivo) + '</div>';
+        if (!d.objetos.length) { $('.tip', box).textContent = 'Imagen de la placa (no pude leer el modelo 3D: ' + (d.aviso3d || 'sin datos') + '). ' + d.archivo; return; }
         const { abrirVisor } = await import('/visor3d.js');
         el._visor = abrirVisor($('.vista3d', box), d);
       } catch (err) { box.innerHTML = `<div class="msg">${esc(err.message)}</div>`; }
