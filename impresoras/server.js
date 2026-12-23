@@ -6,6 +6,12 @@ const { Impresora } = require('./src/impresora');
 const { Historial } = require('./src/historial');
 const { Camara } = require('./src/camara');
 const { Eventos } = require('./src/eventos');
+let Modelos;
+try { ({ Modelos } = require('./src/modelo3d')); }
+catch (e) {                               // falta "npm install" tras actualizar: el resto del panel sigue andando
+  console.error('Falta instalar librerías para la vista 3D. Corré "npm install" en la carpeta impresoras. (' + e.message.split('\n')[0] + ')');
+  Modelos = class { obtener() { const x = new Error('Falta correr "npm install" en la carpeta impresoras para la vista 3D.'); x.codigo = 500; return Promise.reject(x); } };
+}
 const { crear, direcciones } = require('./src/servidor');
 
 const cfg = cargar();
@@ -19,7 +25,7 @@ const fs = require('fs');
 const PID = path.join(RAIZ, 'data', 'puente.pid'), LOG = path.join(RAIZ, 'data', 'puente.log');
 try { if (fs.statSync(LOG).size > 2e6) fs.truncateSync(LOG, 0); } catch (_) { /* sin log todavía */ }
 
-const servidor = crear({ cfg, impresoras, historial, camaras, eventos });
+const servidor = crear({ cfg, impresoras, historial, camaras, eventos, modelos: new Modelos() });
 servidor.on('error', (e) => {
   console.error(e.code === 'EADDRINUSE'
     ? `El puerto ${cfg.puerto} ya está en uso: probablemente el puente ya está corriendo (o iniciado con el arranque automático).`

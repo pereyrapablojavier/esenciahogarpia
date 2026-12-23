@@ -3,7 +3,7 @@ rem Hace que el puente arranque solo (sin ventana) cuando prendes la computadora
 cd /d "%~dp0"
 where node >nul 2>nul || (echo Primero instala Node.js desde https://nodejs.org & pause & exit /b)
 if not exist config.json (echo Primero corre iniciar-windows.bat para configurar las impresoras. & pause & exit /b)
-if not exist node_modules call npm install
+if not exist node_modules\adm-zip call npm install
 if not exist data mkdir data
 set "DEST=%APPDATA%\Microsoft\Windows\Start Menu\Programs\Startup\PIA-impresoras.vbs"
 > "%DEST%" echo Set s = CreateObject("WScript.Shell")

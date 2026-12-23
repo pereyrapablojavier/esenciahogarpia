@@ -10,6 +10,7 @@ Puente local que se conecta por **MQTT/TLS (puerto 8883)** a cada impresora y mu
 - **Avisos:** sonido y notificación (botón "Sonido") y una pestaña **Avisos** con el historial de notificaciones, que se registran aunque el panel esté cerrado (`data/eventos.json`). Se genera un aviso cuando una impresión termina, falla o se pausa, cuando salta un error, se pierde la conexión o queda poco filamento (botón "Avisos").
 - **Historial:** cada impresión (pieza, impresora, duración, resultado, material) con totales por impresora y descarga a Excel. Se guarda en `data/historial.json` mientras el puente está encendido.
 - **Filamento:** del AMS y también del carrete externo (A1 sin AMS). Sin AMS, la impresora solo informa el filamento si lo cargaste en su pantalla o en Bambu Studio.
+- **Vista 3D del trabajo** (botón "Ver modelo 3D"): baja el archivo `.3mf` de la impresora por FTPS (puerto 990, mismo código de acceso) y muestra la imagen de la placa y el modelo para girar con el mouse o el dedo. Sirve cuando el trabajo se mandó desde Bambu Studio o la nube; si se imprime desde la tarjeta SD o el archivo ya no está en la impresora, avisa que no lo encontró. Un `.stl` suelto no se puede mostrar: la impresora solo recibe el `.3mf` ya procesado.
 - **Cámara en vivo** (botón "Ver cámara" en cada tarjeta).
 
 ## Requisitos en cada impresora
@@ -42,8 +43,11 @@ server.js          arranque
 src/config.js      lectura y validación de config.json
 src/impresora.js   conexión MQTT, estado, temperaturas y comandos
 src/historial.js   registro de impresiones + CSV
+src/modelo3d.js    vista 3D (FTPS + lectura del .3mf)
+src/eventos.js     avisos guardados
 src/camara.js      video de la cámara (puerto 6000)
 src/servidor.js    HTTP: panel, API y permisos
-public/            panel (index.html, app.css, app.js)
+public/            panel (index.html, app.css, app.js, visor3d.js)
+public/vendor/     three.js (licencia MIT, incluido para funcionar sin internet)
 configurar.js      asistente de configuración
 ```

@@ -5,7 +5,7 @@ U="$HOME/.config/systemd/user/pia-impresoras.service"
 if [ "$1" = "quitar" ]; then systemctl --user disable --now pia-impresoras; rm -f "$U"; echo "Quitado."; exit 0; fi
 NODE="$(command -v node)" || { echo "Falta Node.js"; exit 1; }
 [ -f config.json ] || { echo "Primero corre ./iniciar.sh para configurar las impresoras."; exit 1; }
-[ -d node_modules ] || npm install
+[ -d node_modules/adm-zip ] || npm install
 mkdir -p data "$(dirname "$U")"
 cat > "$U" <<SV
 [Unit]

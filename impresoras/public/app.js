@@ -90,6 +90,7 @@ function crearCarta(p) {
       ${Object.entries(VEL).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
   </div>
   <div class="cam"><button class="chip" style="background:var(--m)" data-k="camBtn">📷 Ver cámara</button><div data-k="camBox"></div></div>
+  <div class="cam"><button class="chip" style="background:var(--m)" data-k="m3dBtn">🧊 Ver modelo 3D</button><div class="m3d" data-k="m3dBox"></div></div>
   <div class="aviso" data-k="aviso"></div>
   <div data-k="ams" style="margin-top:10px"></div>`;
   $('h2', el).textContent = p.nombre;
@@ -101,6 +102,22 @@ function crearCarta(p) {
     if (a === 'cancelar' && !confirm(`¿Cancelar la impresión en ${p.nombre}? No se puede deshacer.`)) return;
     if (a === 'pausar' && !confirm(`¿Pausar la impresión en ${p.nombre}?`)) return;
     if (a) enviar(s, { accion: a });
+    if (b.dataset.k === 'm3dBtn') {
+      const box = $('[data-k=m3dBox]', el);
+      if (el._visor || box.firstChild) { if (el._visor) el._visor.cerrar(); el._visor = null; box.innerHTML = ''; b.textContent = '🧊 Ver modelo 3D'; return; }
+      b.textContent = '✖ Ocultar modelo 3D';
+      box.innerHTML = '<div class="msg">Leyendo el archivo desde la impresora… (puede tardar unos segundos)</div>';
+      try {
+        const r = await fetch(`/api/impresoras/${encodeURIComponent(s)}/modelo`);
+        const d = await r.json();
+        if (!r.ok) throw new Error(d.error || 'Error ' + r.status);
+        if (!box.firstChild) return;                       // lo cerraron mientras cargaba
+        box.innerHTML = (d.tiene_imagen ? `<img alt="Placa" src="/api/impresoras/${encodeURIComponent(s)}/imagen?t=${Date.now()}">` : '') + '<div class="vista3d" style="margin-top:6px"></div><div class="tip">Arrastrá para girar, rueda o pellizco para acercar. ' + esc(d.archivo) + '</div>';
+        const { abrirVisor } = await import('/visor3d.js');
+        el._visor = abrirVisor($('.vista3d', box), d);
+      } catch (err) { box.innerHTML = `<div class="msg">${esc(err.message)}</div>`; }
+      return;
+    }
     if (b.dataset.k === 'camBtn') {
       const box = $('[data-k=camBox]', el);
       if (box.firstChild) { box.innerHTML = ''; b.textContent = '📷 Ver cámara'; }

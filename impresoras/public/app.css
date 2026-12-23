@@ -59,3 +59,8 @@ td.p{white-space:normal;word-break:break-word;min-width:140px}
 .bar2 a{color:var(--m)}
 .etapa{color:var(--m);font-size:13px;margin:2px 0}
 .aviso a{color:var(--bad)}
+.m3d{margin-top:10px}
+.m3d .msg{color:var(--g);font-size:13px;margin-top:6px}
+.m3d img{width:100%;border-radius:8px;display:block;margin-top:6px;background:#efe9db}
+.m3d .tip{color:var(--g);font-size:12px;margin-top:4px}
+.m3d img{max-height:240px;object-fit:contain}

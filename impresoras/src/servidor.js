@@ -8,7 +8,7 @@ const PUBLICO = path.join(__dirname, '..', 'public');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const LOCAL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
-function crear({ cfg, impresoras, historial, camaras, eventos }) {
+function crear({ cfg, impresoras, historial, camaras, eventos, modelos }) {
   const porSerial = new Map(impresoras.map((i) => [i.c.serial, i]));
   const clientes = new Set();
   let pendiente = null;
@@ -70,6 +70,18 @@ function crear({ cfg, impresoras, historial, camaras, eventos }) {
         return json(res, 200, { ok: true });
       }
 
+      m = ruta.match(/^\/api\/impresoras\/([^/]+)\/(modelo|imagen)$/);
+      if (m) {
+        const imp = porSerial.get(decodeURIComponent(m[1]));
+        if (!imp) return json(res, 404, { error: 'Impresora desconocida.' });
+        const d = await modelos.obtener(imp);
+        if (m[2] === 'imagen') {
+          if (!d.imagen) { res.writeHead(404); return res.end('Sin imagen'); }
+          res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'no-cache' }); return res.end(d.imagen);
+        }
+        return json(res, 200, modelos.paraNavegador(d));
+      }
+
       m = ruta.match(/^\/camara\/([^/]+)$/);
       if (m) {
         const cam = camaras.get(decodeURIComponent(m[1]));
@@ -84,10 +96,10 @@ function crear({ cfg, impresoras, historial, camaras, eventos }) {
         return;
       }
 
-      const archivo = ruta === '/' ? 'index.html' : path.basename(ruta);
-      const tipo = TIPOS[path.extname(archivo)];
-      const f = path.join(PUBLICO, archivo);
-      if (tipo && fs.existsSync(f)) { res.writeHead(200, { 'Content-Type': tipo, 'Cache-Control': 'no-cache' }); return res.end(fs.readFileSync(f)); }
+      const rel = ruta === '/' ? 'index.html' : decodeURIComponent(ruta.slice(1));
+      const f = path.resolve(PUBLICO, rel);
+      const tipo = TIPOS[path.extname(f)];
+      if (tipo && f.startsWith(PUBLICO + path.sep) && fs.existsSync(f) && fs.statSync(f).isFile()) { res.writeHead(200, { 'Content-Type': tipo, 'Cache-Control': 'no-cache' }); return res.end(fs.readFileSync(f)); }
       res.writeHead(404); res.end('No encontrado');
     } catch (e) {
       json(res, e.codigo || 500, { error: e.message });
