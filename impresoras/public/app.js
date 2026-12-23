@@ -209,3 +209,5 @@ document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
   if (t === 'notif') { cargarNotif(); timerHist = setInterval(cargarNotif, 15000); }
 });
 pintarAvisos();
+
+fetch('/api/version').then((r) => r.json()).then((j) => { const f = $('footer'); if (f) f.textContent += ' · puente v' + j.version + (j.ignorar_hms.length ? ' · ignora ' + j.ignorar_hms.length + ' aviso(s)' : ''); }).catch(() => {});

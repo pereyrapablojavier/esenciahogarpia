@@ -38,5 +38,6 @@ servidor.listen(cfg.puerto, cfg.escuchar, () => {
   fs.writeFileSync(PID, String(process.pid));
   console.log(`Panel en esta máquina: http://localhost:${cfg.puerto}`);
   if (cfg.escuchar === '0.0.0.0') direcciones(cfg.puerto).forEach((d) => console.log(`Desde el teléfono (misma Wi-Fi): ${d}`));
+  console.log(`Versión del puente: ${require('./package.json').version}` + (cfg.ignorarHms.length ? ` · ignorando avisos: ${cfg.ignorarHms.join(', ')}` : ' · sin avisos ignorados'));
   console.log(cfg.pin ? 'Controles: con PIN.' : 'Controles: solo desde esta máquina (poné "pin" en config.json para usarlos desde el celular).');
 });

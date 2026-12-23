@@ -51,6 +51,7 @@ function crear({ cfg, impresoras, historial, camaras, eventos, modelos }) {
         return;
       }
       if (ruta === '/api/estado') return json(res, 200, vista());
+      if (ruta === '/api/version') return json(res, 200, { version: require('../package.json').version, ignorar_hms: cfg.ignorarHms });
       if (ruta === '/api/permisos') return json(res, 200, { control: permiso(req) });
       if (ruta === '/api/eventos') return json(res, 200, eventos.listar(200));
       if (ruta === '/api/historial') return json(res, 200, { items: historial.listar(200), resumen: historial.resumen() });
