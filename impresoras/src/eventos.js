@@ -60,6 +60,11 @@ class Eventos extends EventEmitter {
     this.emit('evento', e);
   }
 
+  borrar() {
+    this.items = [];
+    try { fs.writeFileSync(this.ruta, '[]'); } catch (err) { console.error('No pude vaciar los eventos: ' + err.message); }
+  }
+
   listar(limite = 200) { return this.items.slice(-limite).reverse(); }
 }
 

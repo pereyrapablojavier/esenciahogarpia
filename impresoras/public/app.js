@@ -39,16 +39,17 @@ function avisar(titulo, texto, tipo = '') {
 /* ---------- controles ---------- */
 let permiso = 'bloqueado';
 fetch('/api/permisos').then((r) => r.json()).then((j) => { permiso = j.control; actualizarControles(); });
-async function enviar(serial, cuerpo) {
+const enviar = (serial, cuerpo) => post(`/api/impresoras/${encodeURIComponent(serial)}/comando`, cuerpo);
+async function post(url, cuerpo) {
   const pin = sessionStorage.getItem('pia_pin');
-  const r = await fetch(`/api/impresoras/${encodeURIComponent(serial)}/comando`, {
+  const r = await fetch(url, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Pin': pin || '' }, body: JSON.stringify(cuerpo),
   });
   if (r.status === 401 || (permiso === 'pin' && !pin)) {
     const nuevo = prompt('PIN para controlar las impresoras:');
     if (nuevo == null) return;
     sessionStorage.setItem('pia_pin', nuevo);
-    return enviar(serial, cuerpo);
+    return post(url, cuerpo);
   }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) avisar('No se pudo', j.error || 'Error ' + r.status, 'bad');
@@ -180,12 +181,17 @@ es.onmessage = (e) => { const l = JSON.parse(e.data); if ($('#vivo .vacio')) $('
 
 /* ---------- notificaciones ---------- */
 async function cargarNotif() {
-  const l = await (await fetch('/api/eventos')).json();
+  const [l, ver] = await Promise.all([fetch('/api/eventos').then((r) => r.json()), fetch('/api/version').then((r) => r.json())]);
   const IC = { ok: '✅', bad: '🔴', warn: '🟠', info: 'ℹ️' };
-  $('#notif').innerHTML = `<div class="bar2"><span class="sub">Se registran aunque el panel esté cerrado, mientras el puente esté encendido.</span></div>
+  $('#notif').innerHTML = `<div class="bar2"><span class="sub">Se registran aunque el panel esté cerrado. El puente arrancó el ${fecha(ver.inicio)}; las filas atenuadas son <b>anteriores</b> a ese arranque.</span><button class="chip" style="background:var(--m)" id="borrarAvisos">Borrar historial</button></div>
     <div class="tabla">${l.length ? `<table><tr><th></th><th>Cuándo</th><th>Impresora</th><th>Aviso</th></tr>${l.map((e) =>
-      `<tr><td>${IC[e.tipo] || ''}</td><td>${fecha(e.t)}</td><td>${esc(e.impresora)}</td><td class="p"><b>${esc(e.titulo.replace(/^[^:]*:\s*/, ''))}</b>${e.texto ? '<br>' + esc(e.texto) : ''}</td></tr>`).join('')}</table>` : '<p class="vacio" style="padding:16px">Todavía no hubo avisos.</p>'}</div>`;
+      `<tr${e.t < ver.inicio ? ' class="viejo"' : ''}><td>${IC[e.tipo] || ''}</td><td>${fecha(e.t)}</td><td>${esc(e.impresora)}</td><td class="p"><b>${esc(e.titulo.replace(/^[^:]*:\s*/, ''))}</b>${e.texto ? '<br>' + esc(e.texto) : ''}</td></tr>`).join('')}</table>` : '<p class="vacio" style="padding:16px">Todavía no hubo avisos.</p>'}</div>`;
 }
+
+document.addEventListener('click', async (ev) => {
+  if (ev.target.id !== 'borrarAvisos' || !confirm('¿Borrar todo el historial de avisos?')) return;
+  if (await post('/api/eventos/borrar', {})) cargarNotif();
+});
 
 /* ---------- historial ---------- */
 let timerHist;
@@ -210,4 +216,4 @@ document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
 });
 pintarAvisos();
 
-fetch('/api/version').then((r) => r.json()).then((j) => { const f = $('footer'); if (f) f.textContent += ' · puente v' + j.version + (j.ignorar_hms.length ? ' · ignora ' + j.ignorar_hms.length + ' aviso(s)' : ''); }).catch(() => {});
+fetch('/api/version').then((r) => r.json()).then((j) => { const f = $('footer'); if (f) f.textContent += ' · puente v' + j.version + ' (arrancó ' + fecha(j.inicio) + ')' + (j.ignorar_hms.length ? ' · ignora ' + j.ignorar_hms.length + ' aviso(s)' : ''); }).catch(() => {});

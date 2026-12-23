@@ -8,6 +8,8 @@ const PUBLICO = path.join(__dirname, '..', 'public');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const LOCAL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
+const INICIO = Date.now();
+
 function crear({ cfg, impresoras, historial, camaras, eventos, modelos }) {
   const porSerial = new Map(impresoras.map((i) => [i.c.serial, i]));
   const clientes = new Set();
@@ -51,13 +53,20 @@ function crear({ cfg, impresoras, historial, camaras, eventos, modelos }) {
         return;
       }
       if (ruta === '/api/estado') return json(res, 200, vista());
-      if (ruta === '/api/version') return json(res, 200, { version: require('../package.json').version, ignorar_hms: cfg.ignorarHms });
+      if (ruta === '/api/version') return json(res, 200, { version: require('../package.json').version, ignorar_hms: cfg.ignorarHms, inicio: INICIO });
       if (ruta === '/api/permisos') return json(res, 200, { control: permiso(req) });
       if (ruta === '/api/eventos') return json(res, 200, eventos.listar(200));
       if (ruta === '/api/historial') return json(res, 200, { items: historial.listar(200), resumen: historial.resumen() });
       if (ruta === '/api/historial.csv') {
         res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="historial-impresiones.csv"' });
         return res.end(historial.csv());
+      }
+
+      if (ruta === '/api/eventos/borrar' && req.method === 'POST') {
+        if (permiso(req) === 'bloqueado') return json(res, 403, { error: 'Solo se puede borrar desde la computadora del puente o con un PIN en config.json.' });
+        if (!pinOk(req)) return json(res, 401, { error: 'PIN incorrecto.' });
+        eventos.borrar();
+        return json(res, 200, { ok: true });
       }
 
       let m = ruta.match(/^\/api\/impresoras\/([^/]+)\/comando$/);
