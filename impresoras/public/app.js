@@ -154,7 +154,9 @@ function pintar(p) {
   html('luces', p.luces.map((l) => `<button data-luz="${esc(l.nodo)}" class="${l.modo === 'on' ? 'on' : ''}">💡 ${esc(LUZ[l.nodo] || l.nodo)}</button>`).join(''));
   set('aviso', p.hms || p.error ? `Avisos de la impresora: ${p.hms} · error ${p.error}` : '');
   const act = p.bandeja ? p.bandeja.id : null;
-  html('ams', p.ams.map((u) => `<div class="sub">AMS ${esc(u.id)} · humedad ${v(u.humedad)}</div><div class="ams">${u.bandejas.map((t) =>
+  const ext = p.externo ? `<div class="sub">Carrete externo</div><div class="ams"><div class="t ${act === 'ext' ? 'act' : ''}" title="${esc(p.externo.marca)}"><i style="background:${p.externo.color || '#ddd'}"></i>${esc(p.externo.tipo || '—')}<br>${v(p.externo.resto, '%')}</div></div>` : '';
+  const sinDatos = !p.ams.length && !p.externo && p.conectado ? '<div class="sub">Sin datos de filamento: cargá el tipo y color en la pantalla de la impresora (Filamento) o desde Bambu Studio.</div>' : '';
+  html('ams', ext + sinDatos + p.ams.map((u) => `<div class="sub">AMS ${esc(u.id)} · humedad ${v(u.humedad)}</div><div class="ams">${u.bandejas.map((t) =>
     `<div class="t ${String(Number(u.id) * 4 + Number(t.id)) === act ? 'act' : ''}" title="${esc(t.marca)}"><i style="background:${t.color || '#ddd'}"></i>${esc(t.tipo || '—')}<br>${v(t.resto, '%')}</div>`).join('')}</div>`).join(''));
   actualizarControles();
   detectar(p);

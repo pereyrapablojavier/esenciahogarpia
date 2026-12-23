@@ -12,6 +12,13 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) ? n : null; };
 const pct = (v) => { const n = num(v); return n == null ? null : Math.round(n / 15 * 100); };
 
+function bandeja(t, id) {                // una bobina, venga del AMS o del carrete externo (vt_tray)
+  if (!t) return null;
+  const color = t.tray_color && !/^0+$/.test(String(t.tray_color)) ? '#' + String(t.tray_color).slice(0, 6) : null;
+  const resto = num(t.remain);
+  return { id: String(id), tipo: t.tray_type || '', color, marca: t.tray_sub_brands || '', resto: resto != null && resto >= 0 ? resto : null };
+}
+
 function merge(dst, src) {     // la P1S y la A1 mandan solo lo que cambió
   for (const k of Object.keys(src)) {
     if (isObj(src[k]) && isObj(dst[k])) merge(dst[k], src[k]);
@@ -109,14 +116,17 @@ class Impresora extends EventEmitter {
 
   bandejaActual() {                        // { tipo, color, resto } de lo que se está usando
     const p = this.raw;
-    if (!p.ams || p.ams.tray_now == null) return null;
+    if (!p.ams || p.ams.tray_now == null) {          // sin AMS (por ejemplo una A1 suelta): se usa el carrete externo
+      const e = bandeja(p.vt_tray, 'ext');
+      return e && (e.tipo || e.color) ? e : null;
+    }
     const idx = Number(p.ams.tray_now);
-    if (idx === 254) return { tipo: 'Carrete externo', color: null, resto: null, id: 'ext' };
+    if (idx === 254) { const e = bandeja(p.vt_tray, 'ext'); return e ? { ...e, tipo: e.tipo || 'Carrete externo' } : { tipo: 'Carrete externo', color: null, resto: null, id: 'ext' }; }
     if (!Number.isFinite(idx) || idx > 127) return null;
     const unidad = (p.ams.ams || []).find((u) => Number(u.id) === Math.floor(idx / 4));
     const t = unidad && (unidad.tray || []).find((x) => Number(x.id) === idx % 4);
     if (!t) return null;
-    return { tipo: t.tray_type || '', color: t.tray_color ? '#' + String(t.tray_color).slice(0, 6) : null, resto: num(t.remain), id: String(idx) };
+    return bandeja(t, idx);
   }
 
   vista() {                                // nunca se expone el código de acceso
@@ -124,8 +134,7 @@ class Impresora extends EventEmitter {
     const ams = p.ams && Array.isArray(p.ams.ams) ? p.ams.ams.map((u) => ({
       id: u.id, humedad: num(u.humidity),
       bandejas: (u.tray || []).map((t) => ({
-        id: t.id, tipo: t.tray_type || '', marca: t.tray_sub_brands || '', resto: num(t.remain),
-        color: t.tray_color ? '#' + String(t.tray_color).slice(0, 6) : null,
+        ...bandeja(t, t.id),
       })),
     })) : [];
     const luces = Array.isArray(p.lights_report) ? p.lights_report.map((l) => ({ nodo: l.node, modo: l.mode })) : [];
@@ -145,6 +154,7 @@ class Impresora extends EventEmitter {
       error: num(p.print_error) || 0,
       hms: Array.isArray(p.hms) ? p.hms.length : 0,
       ams, bandeja: this.bandejaActual(),
+      externo: (() => { const e = bandeja(p.vt_tray, 'ext'); return e && (e.tipo || e.color) ? e : null; })(),
       temps: this.temps.slice(-VISTA_MUESTRAS),
     };
   }

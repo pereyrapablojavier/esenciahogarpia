@@ -7,6 +7,7 @@ Puente local que se conecta por **MQTT/TLS (puerto 8883)** a cada impresora y mu
 - **Controles:** luces, pausar, reanudar, cancelar y velocidad (cancelar y pausar piden confirmación).
 - **Avisos:** sonido y notificación cuando una impresión termina, falla o se pausa, cuando salta un error, se pierde la conexión o queda poco filamento (botón "Avisos").
 - **Historial:** cada impresión (pieza, impresora, duración, resultado, material) con totales por impresora y descarga a Excel. Se guarda en `data/historial.json` mientras el puente está encendido.
+- **Filamento:** del AMS y también del carrete externo (A1 sin AMS). Sin AMS, la impresora solo informa el filamento si lo cargaste en su pantalla o en Bambu Studio.
 - **Cámara en vivo** (botón "Ver cámara" en cada tarjeta).
 
 ## Requisitos en cada impresora
@@ -16,6 +17,13 @@ Puente local que se conecta por **MQTT/TLS (puerto 8883)** a cada impresora y mu
 ## Uso en la notebook
 - **Windows:** doble clic en `iniciar-windows.bat`. **Mac:** `iniciar.command`. **Linux:** `./iniciar.sh`.
 - La primera vez instala lo necesario y pregunta IP, serial y código (se repite con `node configurar.js`). Hace falta [Node.js](https://nodejs.org) 18+.
+
+## Que arranque solo al prender la computadora
+Así el historial no se pierde por olvidarte de abrirlo (corre sin ventana; el registro queda en `data/puente.log`).
+- **Windows:** doble clic en `instalar-inicio-windows.bat` (se quita con `desinstalar-inicio-windows.bat`, que además lo detiene).
+- **Mac:** `./instalar-inicio-mac.command` (quitar: `./instalar-inicio-mac.command quitar`).
+- **Linux:** `./instalar-inicio-linux.sh` (quitar: `./instalar-inicio-linux.sh quitar`).
+Antes hay que haber configurado las impresoras una vez (con `iniciar-windows.bat`/`iniciar.sh`). Si el puente ya está corriendo, un segundo arranque avisa que el puerto está ocupado.
 
 ## Uso en el teléfono
 - Con el puente corriendo en la notebook, abrir en el teléfono (misma Wi-Fi) la dirección "Desde el teléfono" que muestra al iniciar.
