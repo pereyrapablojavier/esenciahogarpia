@@ -5,7 +5,7 @@ Puente local que se conecta por **MQTT/TLS (puerto 8883)** a cada impresora y mu
 ## Qué incluye
 - **En vivo:** estado, pieza, progreso, capa, tiempo restante, temperaturas (con gráfico de 10 min), ventiladores, Wi-Fi, AMS (color, material, % de cada bobina y cuál se usa) y avisos de error.
 - **Detalle de la impresión:** etapa actual (calentando, nivelando, cambiando filamento, pausada por falta de filamento, etc.), hora estimada de fin, origen del trabajo (nube o red local), tarjeta SD, timelapse, boquilla instalada (diámetro y tipo), versión de firmware de la impresora y del AMS, humedad del AMS y tiempo de secado.
-- **Avisos de la impresora (HMS):** cada aviso se muestra con su código (enlace a la wiki de Bambu) y gravedad. No hay una tabla propia de textos: el enlace puede no existir para todos los códigos.
+- **Avisos de la impresora (HMS):** cada aviso se muestra con su código (enlace a la wiki de Bambu). No hay una tabla propia de textos: el enlace puede no existir para todos los códigos.
 - **Controles:** luces, pausar, reanudar, cancelar y velocidad (cancelar y pausar piden confirmación).
 - **Avisos:** sonido y notificación (botón "Sonido") y una pestaña **Avisos** con el historial de notificaciones, que se registran aunque el panel esté cerrado (`data/eventos.json`). Se genera un aviso cuando una impresión termina, falla o se pausa, cuando salta un error, se pierde la conexión o queda poco filamento (botón "Avisos").
 - **Historial:** cada impresión (pieza, impresora, duración, resultado, material) con totales por impresora y descarga a Excel. Se guarda en `data/historial.json` mientras el puente está encendido.
@@ -34,6 +34,13 @@ Antes hay que haber configurado las impresoras una vez (con `iniciar-windows.bat
 
 ## Si la vista 3D no encuentra el archivo
 Corré `node diagnostico-ftp.js` en la carpeta `impresoras`: dice si la conexión FTPS funciona y qué archivos hay en cada impresora.
+
+## Silenciar un aviso que la impresora no muestra
+Algunos códigos HMS son registros internos que la pantalla de la impresora no muestra. Para que el panel no los cuente ni avise, agregá en `config.json` (junto a `"puerto"`):
+```json
+"ignorar_hms": ["0500_0500_0001_0031"],
+```
+y reiniciá el puente.
 
 ## Seguridad
 - `config.json` tiene los códigos de acceso y `data/` el historial: ambos están en `.gitignore` (el repo es público). Nunca los subas.

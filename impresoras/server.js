@@ -17,7 +17,7 @@ const { crear, direcciones } = require('./src/servidor');
 const cfg = cargar();
 const historial = new Historial(path.join(RAIZ, 'data'));
 const eventos = new Eventos(path.join(RAIZ, 'data'));
-const impresoras = cfg.impresoras.map((c) => new Impresora(c));
+const impresoras = cfg.impresoras.map((c) => new Impresora({ ...c, ignorarHms: cfg.ignorarHms }));
 const camaras = new Map(cfg.impresoras.map((c) => [c.serial, new Camara(c)]));
 impresoras.forEach((i) => { historial.observar(i); eventos.observar(i); i.iniciar(); });
 

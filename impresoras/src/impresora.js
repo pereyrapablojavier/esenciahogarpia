@@ -25,15 +25,14 @@ const ETAPAS = {
   33: 'Pausada: error del cortador', 34: 'Pausada: error en la primera capa', 35: 'Pausada: boquilla tapada',
 };
 const ORIGEN = { cloud: 'Nube', local: 'Red local', system: 'Sistema', idle: '—' };
-const SEVERIDAD = { 1: 'grave', 2: 'seria', 3: 'común', 4: 'info' };
 const hex4 = (n) => (n >>> 0).toString(16).padStart(8, '0').replace(/^(.{4})(.{4})$/, '$1_$2');
 
-function listaHms(hms) {                 // códigos para buscar en la wiki de Bambu; no hay tabla de textos
+function listaHms(hms, ignorar = []) {                 // códigos para buscar en la wiki de Bambu; no hay tabla de textos
   if (!Array.isArray(hms)) return [];
   return hms.map((h) => {
     const codigo = `${hex4(h.attr)}_${hex4(h.code)}`;
-    return { codigo, severidad: SEVERIDAD[(h.code >>> 16) & 0xf] || '', url: `https://wiki.bambulab.com/en/x1/troubleshooting/hmscode/${codigo}` };
-  });
+    return { codigo, url: `https://wiki.bambulab.com/en/x1/troubleshooting/hmscode/${codigo}` };
+  }).filter((h) => !ignorar.includes(h.codigo.toLowerCase()));
 }
 
 function bandeja(t, id) {                // una bobina, venga del AMS o del carrete externo (vt_tray)
@@ -189,14 +188,14 @@ class Impresora extends EventEmitter {
       ventiladores: { pieza: pct(p.cooling_fan_speed), aux: pct(p.big_fan1_speed), camara: pct(p.big_fan2_speed), hotend: pct(p.heatbreak_fan_speed) },
       luces, diametro_boquilla: p.nozzle_diameter || null,
       error: num(p.print_error) || 0,
-      hms: Array.isArray(p.hms) ? p.hms.length : 0,
+      hms: listaHms(p.hms, this.c.ignorarHms).length,
       etapa: ETAPAS[num(p.stg_cur)] || (num(p.stg_cur) > 0 ? 'Etapa ' + p.stg_cur : null),
       origen: ORIGEN[p.print_type] || null,
       sd: typeof p.sdcard === 'boolean' ? p.sdcard : null,
       timelapse: p.ipcam ? p.ipcam.timelapse === 'enable' : null,
       boquilla_tipo: p.nozzle_type || null,
       firmware: this.firmware ? { impresora: this.firmware.ota || null, ams: Object.keys(this.firmware).filter((k) => k.startsWith('ams')).map((k) => ({ nombre: k, version: this.firmware[k] })) } : null,
-      hms_lista: listaHms(p.hms),
+      hms_lista: listaHms(p.hms, this.c.ignorarHms),
       codigo_error: num(p.print_error) ? hex4(num(p.print_error)) : null,
       ams, bandeja: this.bandejaActual(),
       externo: (() => { const e = bandeja(p.vt_tray, 'ext'); return e && (e.tipo || e.color) ? e : null; })(),

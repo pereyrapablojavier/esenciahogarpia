@@ -25,6 +25,7 @@ function cargar() {
     puerto: c.puerto || 3000,
     escuchar: c.escuchar || '127.0.0.1',
     pin: c.pin ? String(c.pin) : '',
+    ignorarHms: Array.isArray(c.ignorar_hms) ? c.ignorar_hms.map((x) => String(x).toLowerCase().replace(/-/g, '_')) : [],
     impresoras: c.impresoras,
   };
 }
