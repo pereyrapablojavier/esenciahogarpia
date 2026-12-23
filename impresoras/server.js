@@ -5,19 +5,21 @@ const { cargar, RAIZ } = require('./src/config');
 const { Impresora } = require('./src/impresora');
 const { Historial } = require('./src/historial');
 const { Camara } = require('./src/camara');
+const { Eventos } = require('./src/eventos');
 const { crear, direcciones } = require('./src/servidor');
 
 const cfg = cargar();
 const historial = new Historial(path.join(RAIZ, 'data'));
+const eventos = new Eventos(path.join(RAIZ, 'data'));
 const impresoras = cfg.impresoras.map((c) => new Impresora(c));
 const camaras = new Map(cfg.impresoras.map((c) => [c.serial, new Camara(c)]));
-impresoras.forEach((i) => { historial.observar(i); i.iniciar(); });
+impresoras.forEach((i) => { historial.observar(i); eventos.observar(i); i.iniciar(); });
 
 const fs = require('fs');
 const PID = path.join(RAIZ, 'data', 'puente.pid'), LOG = path.join(RAIZ, 'data', 'puente.log');
 try { if (fs.statSync(LOG).size > 2e6) fs.truncateSync(LOG, 0); } catch (_) { /* sin log todavía */ }
 
-const servidor = crear({ cfg, impresoras, historial, camaras });
+const servidor = crear({ cfg, impresoras, historial, camaras, eventos });
 servidor.on('error', (e) => {
   console.error(e.code === 'EADDRINUSE'
     ? `El puerto ${cfg.puerto} ya está en uso: probablemente el puente ya está corriendo (o iniciado con el arranque automático).`

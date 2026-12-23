@@ -8,7 +8,7 @@ const PUBLICO = path.join(__dirname, '..', 'public');
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
 const LOCAL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
-function crear({ cfg, impresoras, historial, camaras }) {
+function crear({ cfg, impresoras, historial, camaras, eventos }) {
   const porSerial = new Map(impresoras.map((i) => [i.c.serial, i]));
   const clientes = new Set();
   let pendiente = null;
@@ -23,6 +23,7 @@ function crear({ cfg, impresoras, historial, camaras }) {
     }, 250);
   }
   impresoras.forEach((i) => i.on('cambio', difundir));
+  eventos.on('evento', (e) => { for (const r of clientes) r.write(`event: evento\ndata: ${JSON.stringify(e)}\n\n`); });
   setInterval(() => { for (const r of clientes) r.write(': ping\n\n'); }, 25000).unref();
 
   // Controles: con PIN, desde cualquier equipo que lo sepa; sin PIN, solo desde esta máquina.
@@ -51,6 +52,7 @@ function crear({ cfg, impresoras, historial, camaras }) {
       }
       if (ruta === '/api/estado') return json(res, 200, vista());
       if (ruta === '/api/permisos') return json(res, 200, { control: permiso(req) });
+      if (ruta === '/api/eventos') return json(res, 200, eventos.listar(200));
       if (ruta === '/api/historial') return json(res, 200, { items: historial.listar(200), resumen: historial.resumen() });
       if (ruta === '/api/historial.csv') {
         res.writeHead(200, { 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="historial-impresiones.csv"' });

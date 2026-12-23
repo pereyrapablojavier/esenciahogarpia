@@ -9,7 +9,8 @@ nav{display:flex;gap:4px}
 .chip.on{background:#fff;color:var(--m)}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;padding:16px;max-width:1200px;margin:auto}
 main[hidden]{display:none}
-#hist{display:block}
+#hist,#notif{display:block}
+#hist[hidden],#notif[hidden]{display:none}
 .vacio{color:var(--g)}
 footer{text-align:center;color:var(--g);font-size:12px;padding:16px}
 .card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px #0002}

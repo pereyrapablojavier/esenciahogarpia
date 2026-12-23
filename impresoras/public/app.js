@@ -11,13 +11,13 @@ const fecha = (ms) => (ms ? new Date(ms).toLocaleString('es-AR', { day: '2-digit
 /* ---------- avisos ---------- */
 let avisosOn = localStorage.getItem('pia_avisos') === '1';
 let audio;
-function pintarAvisos() { const b = $('#avisos'); b.textContent = (avisosOn ? '🔔' : '🔕') + ' Avisos'; b.classList.toggle('on', avisosOn); }
+function pintarAvisos() { const b = $('#avisos'); b.textContent = (avisosOn ? '🔔' : '🔕') + ' Sonido'; b.classList.toggle('on', avisosOn); }
 $('#avisos').onclick = async () => {
   avisosOn = !avisosOn; localStorage.setItem('pia_avisos', avisosOn ? '1' : '0'); pintarAvisos();
   if (avisosOn) {
     audio = audio || new (window.AudioContext || window.webkitAudioContext)();
     if ('Notification' in window && Notification.permission === 'default') await Notification.requestPermission();
-    avisar('Avisos activados', 'Vas a oír un sonido y ver una notificación.', 'ok');
+    avisar('Sonido activado', 'Vas a oír un sonido y ver una notificación.', 'ok');
   }
 };
 function pitido() {
@@ -34,24 +34,7 @@ function avisar(titulo, texto, tipo = '') {
   pitido();
   if ('Notification' in window && Notification.permission === 'granted') { try { new Notification(titulo, { body: texto }); } catch (_) { /* celular sin permiso */ } }
 }
-const previo = {};                       // serial -> estado anterior, para detectar cambios
-function detectar(p) {
-  const a = previo[p.serial]; previo[p.serial] = { estado: p.estado, hms: p.hms, error: p.error, conectado: p.conectado, bandeja: null };
-  if (!a) return;
-  const n = p.nombre, activo = (e) => e === 'RUNNING' || e === 'PAUSE';
-  if (a.estado !== p.estado) {
-    if (p.estado === 'FINISH' && activo(a.estado)) avisar(`${n}: terminó`, p.archivo || 'Impresión finalizada', 'ok');
-    else if (p.estado === 'FAILED') avisar(`${n}: falló`, p.archivo || 'La impresión falló', 'bad');
-    else if (p.estado === 'PAUSE') avisar(`${n}: pausada`, p.etapa || p.archivo || '', 'warn');
-  }
-  if (p.hms > a.hms || (p.error && p.error !== a.error)) avisar(`${n}: aviso de la impresora`, 'Revisá la pantalla de la impresora.', 'bad');
-  if (a.conectado && !p.conectado && activo(a.estado)) avisar(`${n}: sin conexión`, 'Se perdió la conexión mientras imprimía.', 'bad');
-  const b = p.bandeja;
-  if (p.estado === 'RUNNING' && b && b.resto != null && b.resto <= 10 && !alertaFil[p.serial + b.id]) {
-    alertaFil[p.serial + b.id] = 1; avisar(`${n}: poco filamento`, `Queda ${b.resto}% de ${b.tipo}.`, 'warn');
-  } else if (b && b.resto > 10) delete alertaFil[p.serial + b.id];
-}
-const alertaFil = {};
+
 
 /* ---------- controles ---------- */
 let permiso = 'bloqueado';
@@ -173,10 +156,19 @@ function pintar(p) {
   html('ams', ext + sinDatos + p.ams.map((u) => `<div class="sub">AMS ${esc(u.id)} · humedad ${u.humedad_pct != null ? u.humedad_pct + '%' : v(u.humedad) + ' (1 seco – 5 húmedo)'}${u.secado_min ? ' · secando, faltan ' + tiempo(u.secado_min) : ''}${(() => { const f = p.firmware && p.firmware.ams.find((a) => a.nombre === 'ams/' + u.id); return f ? ' · fw ' + esc(f.version) : ''; })()}</div><div class="ams">${u.bandejas.map((t) =>
     `<div class="t ${String(Number(u.id) * 4 + Number(t.id)) === act ? 'act' : ''}" title="${esc(t.marca)}"><i style="background:${t.color || '#ddd'}"></i>${esc(t.tipo || '—')}<br>${v(t.resto, '%')}</div>`).join('')}</div>`).join(''));
   actualizarControles();
-  detectar(p);
 }
 const es = new EventSource('/events');
+es.addEventListener('evento', (e) => { const x = JSON.parse(e.data); avisar(x.titulo, x.texto, x.tipo); });
 es.onmessage = (e) => { const l = JSON.parse(e.data); if ($('#vivo .vacio')) $('#vivo').innerHTML = ''; l.forEach(pintar); };
+
+/* ---------- notificaciones ---------- */
+async function cargarNotif() {
+  const l = await (await fetch('/api/eventos')).json();
+  const IC = { ok: '✅', bad: '🔴', warn: '🟠', info: 'ℹ️' };
+  $('#notif').innerHTML = `<div class="bar2"><span class="sub">Se registran aunque el panel esté cerrado, mientras el puente esté encendido.</span></div>
+    <div class="tabla">${l.length ? `<table><tr><th></th><th>Cuándo</th><th>Impresora</th><th>Aviso</th></tr>${l.map((e) =>
+      `<tr><td>${IC[e.tipo] || ''}</td><td>${fecha(e.t)}</td><td>${esc(e.impresora)}</td><td class="p"><b>${esc(e.titulo.replace(/^[^:]*:\s*/, ''))}</b>${e.texto ? '<br>' + esc(e.texto) : ''}</td></tr>`).join('')}</table>` : '<p class="vacio" style="padding:16px">Todavía no hubo avisos.</p>'}</div>`;
+}
 
 /* ---------- historial ---------- */
 let timerHist;
@@ -193,9 +185,10 @@ async function cargarHist() {
 }
 document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
   document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === b));
-  const hist = b.dataset.tab === 'hist';
-  $('#vivo').hidden = hist; $('#hist').hidden = !hist;
+  const t = b.dataset.tab;
+  $('#vivo').hidden = t !== 'vivo'; $('#hist').hidden = t !== 'hist'; $('#notif').hidden = t !== 'notif';
   clearInterval(timerHist);
-  if (hist) { cargarHist(); timerHist = setInterval(cargarHist, 30000); }
+  if (t === 'hist') { cargarHist(); timerHist = setInterval(cargarHist, 30000); }
+  if (t === 'notif') { cargarNotif(); timerHist = setInterval(cargarNotif, 15000); }
 });
 pintarAvisos();

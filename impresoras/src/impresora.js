@@ -43,10 +43,17 @@ function bandeja(t, id) {                // una bobina, venga del AMS o del carr
   return { id: String(id), tipo: t.tray_type || '', color, marca: t.tray_sub_brands || '', resto: resto != null && resto >= 0 ? resto : null };
 }
 
+const conId = (a) => Array.isArray(a) && a.length > 0 && a.every((x) => isObj(x) && x.id != null);
+
 function merge(dst, src) {     // la P1S y la A1 mandan solo lo que cambió
   for (const k of Object.keys(src)) {
     if (isObj(src[k]) && isObj(dst[k])) merge(dst[k], src[k]);
-    else dst[k] = src[k];
+    else if (conId(src[k]) && conId(dst[k])) {           // unidades/bandejas del AMS: se mezclan por id
+      for (const x of src[k]) {
+        const y = dst[k].find((z) => String(z.id) === String(x.id));
+        if (y) merge(y, x); else dst[k].push(x);
+      }
+    } else dst[k] = src[k];
   }
   return dst;
 }
