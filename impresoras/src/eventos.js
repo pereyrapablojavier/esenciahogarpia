@@ -17,13 +17,14 @@ class Eventos extends EventEmitter {
     try { this.items = JSON.parse(fs.readFileSync(this.ruta, 'utf8')); } catch (_) { /* primera vez */ }
     this.prev = new Map();
     this.filBajo = new Set();
+    this.ultHms = new Map();              // serial+código -> última vez que se avisó
   }
 
   observar(imp) { imp.on('cambio', () => this.revisar(imp)); }
 
   revisar(imp) {
     const p = imp.vista(), a = this.prev.get(p.serial);
-    this.prev.set(p.serial, { estado: p.estado, hms: p.hms, error: p.error, conectado: p.conectado, vistaOk: a ? a.vistaOk || p.estado != null : p.estado != null });
+    this.prev.set(p.serial, { estado: p.estado, hms: p.hms, codigos: p.hms_lista.map((h) => h.codigo), error: p.error, conectado: p.conectado, vistaOk: a ? a.vistaOk || p.estado != null : p.estado != null });
     if (!a) return;
     const n = p.nombre;
 
@@ -34,9 +35,12 @@ class Eventos extends EventEmitter {
       else if (p.estado === 'RUNNING' && !activo(a.estado)) this.nuevo(p, 'info', `${n}: empezó a imprimir`, p.archivo || '');
       else if (p.estado === 'RUNNING' && a.estado === 'PAUSE') this.nuevo(p, 'info', `${n}: reanudó`, p.archivo || '');
     }
-    if (a.estado && (p.hms > a.hms || (p.error && p.error !== a.error))) {
-      const cods = p.hms_lista.map((h) => h.codigo).join(', ');
-      this.nuevo(p, 'bad', `${n}: aviso de la impresora`, [cods, p.codigo_error && 'error ' + p.codigo_error].filter(Boolean).join(' · ') || 'Revisá la pantalla de la impresora.');
+    // aviso de la impresora: solo por códigos nuevos, y un mismo código no vuelve a avisar en 30 minutos
+    const nuevos = p.hms_lista.map((h) => h.codigo).filter((c) => !(a.codigos || []).includes(c) && Date.now() - (this.ultHms.get(p.serial + c) || 0) > 30 * 60000);
+    const errorNuevo = p.error && p.error !== a.error;
+    if (a.estado && (nuevos.length || errorNuevo)) {
+      nuevos.forEach((c) => this.ultHms.set(p.serial + c, Date.now()));
+      this.nuevo(p, 'bad', `${n}: aviso de la impresora`, [nuevos.join(', '), errorNuevo && p.codigo_error && 'error ' + p.codigo_error].filter(Boolean).join(' · ') || 'Revisá la pantalla de la impresora.');
     }
     if (a.conectado && !p.conectado) this.nuevo(p, activo(a.estado) ? 'bad' : 'warn', `${n}: sin conexión`, activo(a.estado) ? 'Se perdió la conexión mientras imprimía.' : 'Se perdió la conexión.');
     else if (!a.conectado && p.conectado && a.vistaOk) this.nuevo(p, 'info', `${n}: conexión recuperada`, '');
