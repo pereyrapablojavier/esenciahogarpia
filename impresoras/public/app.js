@@ -42,7 +42,7 @@ function detectar(p) {
   if (a.estado !== p.estado) {
     if (p.estado === 'FINISH' && activo(a.estado)) avisar(`${n}: terminó`, p.archivo || 'Impresión finalizada', 'ok');
     else if (p.estado === 'FAILED') avisar(`${n}: falló`, p.archivo || 'La impresión falló', 'bad');
-    else if (p.estado === 'PAUSE') avisar(`${n}: pausada`, p.archivo || '', 'warn');
+    else if (p.estado === 'PAUSE') avisar(`${n}: pausada`, p.etapa || p.archivo || '', 'warn');
   }
   if (p.hms > a.hms || (p.error && p.error !== a.error)) avisar(`${n}: aviso de la impresora`, 'Revisá la pantalla de la impresora.', 'bad');
   if (a.conectado && !p.conectado && activo(a.estado)) avisar(`${n}: sin conexión`, 'Se perdió la conexión mientras imprimía.', 'bad');
@@ -80,6 +80,7 @@ function crearCarta(p) {
   el.innerHTML = `
   <div class="top"><h2></h2><span class="b" data-k="badge"></span></div>
   <div class="sub" data-k="info"></div>
+  <div class="etapa" data-k="etapa"></div>
   <div class="arch" data-k="arch"></div>
   <div class="bar"><i data-k="bar"></i></div>
   <div class="sub" data-k="prog"></div>
@@ -90,6 +91,10 @@ function crearCarta(p) {
     <div class="k"><small>Velocidad</small><b data-k="vel"></b></div>
     <div class="k"><small>Vent. pieza / aux</small><b data-k="vent"></b></div>
     <div class="k"><small>Wi-Fi</small><b data-k="wifi"></b></div>
+    <div class="k"><small>Boquilla instalada</small><b data-k="boqtipo"></b></div>
+    <div class="k"><small>Origen · Tarjeta SD</small><b data-k="origen"></b></div>
+    <div class="k"><small>Firmware</small><b data-k="fw"></b></div>
+    <div class="k"><small>Timelapse</small><b data-k="tl"></b></div>
   </div>
   <div class="graf"><small>Temperaturas (últimos 10 min) <span class="leg"><i style="background:#c2562a"></i>boquilla<i style="background:#2a6fc2"></i>cama</span></small>
     <svg viewBox="0 0 300 80" preserveAspectRatio="none" data-k="graf"></svg></div>
@@ -142,21 +147,30 @@ function pintar(p) {
   badge.textContent = !p.conectado ? 'Sin conexión' : (EST[p.estado] || p.estado || '…');
   set('info', `${p.modelo} · ${p.ip}${p.error_conexion && !p.conectado ? ' · ' + p.error_conexion : ''}`);
   set('arch', p.archivo || '');
+  set('etapa', p.conectado && p.etapa && p.estado !== 'IDLE' ? '⚙ ' + p.etapa : '');
+  const fin = p.estado === 'RUNNING' && p.minutos_restantes != null ? new Date(Date.now() + p.minutos_restantes * 60000) : null;
+  if (fin) set('prog', `${v(p.progreso, '%')} · capa ${v(p.capa)}/${v(p.capas)} · faltan ${tiempo(p.minutos_restantes)} · termina ≈ ${fin.toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}`);
   $('[data-k=bar]', el).style.width = (p.progreso || 0) + '%';
-  set('prog', `${v(p.progreso, '%')} · capa ${v(p.capa)}/${v(p.capas)} · faltan ${tiempo(p.minutos_restantes)}`);
+  if (!fin) set('prog', `${v(p.progreso, '%')} · capa ${v(p.capa)}/${v(p.capas)} · faltan ${tiempo(p.minutos_restantes)}`);
   set('boq', `${v(p.boquilla, '°')} / ${v(p.boquilla_obj, '°')}`);
   set('cama', `${v(p.cama, '°')} / ${v(p.cama_obj, '°')}`);
   set('camara', v(p.camara, '°'));
   set('vel', VEL[p.velocidad] || '—');
   set('vent', `${v(p.ventiladores.pieza, '%')} / ${v(p.ventiladores.aux, '%')}`);
   set('wifi', v(p.wifi));
+  const TIPO_BOQ = { stainless_steel: 'acero inox.', hardened_steel: 'acero templado' };
+  set('boqtipo', p.diametro_boquilla ? `${p.diametro_boquilla} mm${p.boquilla_tipo ? ' · ' + (TIPO_BOQ[p.boquilla_tipo] || p.boquilla_tipo) : ''}` : '—');
+  set('origen', `${p.origen || '—'} · ${p.sd == null ? '—' : p.sd ? 'con SD' : 'sin SD'}`);
+  set('fw', p.firmware && p.firmware.impresora ? p.firmware.impresora : '—');
+  set('tl', p.timelapse == null ? '—' : p.timelapse ? 'activado' : 'apagado');
   $('[data-k=graf]', el).innerHTML = grafico(p.temps);
   html('luces', p.luces.map((l) => `<button data-luz="${esc(l.nodo)}" class="${l.modo === 'on' ? 'on' : ''}">💡 ${esc(LUZ[l.nodo] || l.nodo)}</button>`).join(''));
-  set('aviso', p.hms || p.error ? `Avisos de la impresora: ${p.hms} · error ${p.error}` : '');
+  html('aviso', (p.hms_lista.length ? 'Avisos de la impresora: ' + p.hms_lista.map((h) => `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.codigo)}</a>${h.severidad ? ' (' + h.severidad + ')' : ''}`).join(' · ') : '')
+    + (p.codigo_error ? `<br>Error de impresión: ${esc(p.codigo_error)}` : ''));
   const act = p.bandeja ? p.bandeja.id : null;
   const ext = p.externo ? `<div class="sub">Carrete externo</div><div class="ams"><div class="t ${act === 'ext' ? 'act' : ''}" title="${esc(p.externo.marca)}"><i style="background:${p.externo.color || '#ddd'}"></i>${esc(p.externo.tipo || '—')}<br>${v(p.externo.resto, '%')}</div></div>` : '';
   const sinDatos = !p.ams.length && !p.externo && p.conectado ? '<div class="sub">Sin datos de filamento: cargá el tipo y color en la pantalla de la impresora (Filamento) o desde Bambu Studio.</div>' : '';
-  html('ams', ext + sinDatos + p.ams.map((u) => `<div class="sub">AMS ${esc(u.id)} · humedad ${v(u.humedad)}</div><div class="ams">${u.bandejas.map((t) =>
+  html('ams', ext + sinDatos + p.ams.map((u) => `<div class="sub">AMS ${esc(u.id)} · humedad ${u.humedad_pct != null ? u.humedad_pct + '%' : v(u.humedad) + ' (1 seco – 5 húmedo)'}${u.secado_min ? ' · secando, faltan ' + tiempo(u.secado_min) : ''}${(() => { const f = p.firmware && p.firmware.ams.find((a) => a.nombre === 'ams/' + u.id); return f ? ' · fw ' + esc(f.version) : ''; })()}</div><div class="ams">${u.bandejas.map((t) =>
     `<div class="t ${String(Number(u.id) * 4 + Number(t.id)) === act ? 'act' : ''}" title="${esc(t.marca)}"><i style="background:${t.color || '#ddd'}"></i>${esc(t.tipo || '—')}<br>${v(t.resto, '%')}</div>`).join('')}</div>`).join(''));
   actualizarControles();
   detectar(p);

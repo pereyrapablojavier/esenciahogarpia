@@ -12,6 +12,30 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const num = (v) => { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) ? n : null; };
 const pct = (v) => { const n = num(v); return n == null ? null : Math.round(n / 15 * 100); };
 
+const ETAPAS = {
+  0: 'Imprimiendo', 1: 'Nivelando la cama', 2: 'Calentando la cama', 3: 'Barrido XY', 4: 'Cambiando filamento',
+  5: 'Pausa (M400)', 6: 'Pausada: se acabó el filamento', 7: 'Calentando la boquilla', 8: 'Calibrando extrusión',
+  9: 'Escaneando la cama', 10: 'Revisando la primera capa', 11: 'Identificando la placa', 12: 'Calibrando micro lidar',
+  13: 'Llevando el cabezal al origen', 14: 'Limpiando la boquilla', 15: 'Verificando temperatura del extrusor',
+  16: 'Pausada por el usuario', 17: 'Pausada: se cayó la tapa frontal', 18: 'Calibrando lidar', 19: 'Calibrando flujo',
+  20: 'Pausada: falla de temperatura de boquilla', 21: 'Pausada: falla de temperatura de cama', 22: 'Descargando filamento',
+  23: 'Pausada: paso salteado', 24: 'Cargando filamento', 25: 'Calibrando ruido de motores', 26: 'Pausada: se perdió el AMS',
+  27: 'Pausada: ventilador del hotend lento', 28: 'Pausada: error de temperatura de cámara', 29: 'Enfriando la cámara',
+  30: 'Pausada por G-code del usuario', 31: 'Prueba de motores', 32: 'Pausada: filamento cubriendo la boquilla',
+  33: 'Pausada: error del cortador', 34: 'Pausada: error en la primera capa', 35: 'Pausada: boquilla tapada',
+};
+const ORIGEN = { cloud: 'Nube', local: 'Red local', system: 'Sistema', idle: '—' };
+const SEVERIDAD = { 1: 'grave', 2: 'seria', 3: 'común', 4: 'info' };
+const hex4 = (n) => (n >>> 0).toString(16).padStart(8, '0').replace(/^(.{4})(.{4})$/, '$1_$2');
+
+function listaHms(hms) {                 // códigos para buscar en la wiki de Bambu; no hay tabla de textos
+  if (!Array.isArray(hms)) return [];
+  return hms.map((h) => {
+    const codigo = `${hex4(h.attr)}_${hex4(h.code)}`;
+    return { codigo, severidad: SEVERIDAD[(h.code >>> 16) & 0xf] || '', url: `https://wiki.bambulab.com/en/x1/troubleshooting/hmscode/${codigo}` };
+  });
+}
+
 function bandeja(t, id) {                // una bobina, venga del AMS o del carrete externo (vt_tray)
   if (!t) return null;
   const color = t.tray_color && !/^0+$/.test(String(t.tray_color)) ? '#' + String(t.tray_color).slice(0, 6) : null;
@@ -36,6 +60,7 @@ class Impresora extends EventEmitter {
     this.ultimo = null;
     this.raw = {};
     this.temps = [];
+    this.firmware = null;
     this.seq = 0;
     this.cli = null;
     this._ultMuestra = 0;
@@ -54,12 +79,17 @@ class Impresora extends EventEmitter {
     cli.on('connect', () => {
       this.conectado = true; this.error = null;
       console.log(`[${c.nombre}] conectada`);
-      cli.subscribe(this.tReporte, (err) => { if (!err) this.pedirTodo(); });
+      cli.subscribe(this.tReporte, (err) => { if (!err) { this.pedirTodo(); this._pub({ info: { sequence_id: '0', command: 'get_version' } }); } });
       this.emit('cambio');
     });
     cli.on('message', (_t, buf) => {
       let m;
       try { m = JSON.parse(buf.toString()); } catch (_) { return; }
+      if (m.info && Array.isArray(m.info.module)) {           // respuesta a get_version
+        this.firmware = {};
+        for (const x of m.info.module) if (x.name && x.sw_ver) this.firmware[x.name] = x.sw_ver;
+        this.emit('cambio'); return;
+      }
       if (!m.print) return;
       merge(this.raw, m.print);
       this.ultimo = Date.now();
@@ -132,7 +162,7 @@ class Impresora extends EventEmitter {
   vista() {                                // nunca se expone el código de acceso
     const p = this.raw, c = this.c;
     const ams = p.ams && Array.isArray(p.ams.ams) ? p.ams.ams.map((u) => ({
-      id: u.id, humedad: num(u.humidity),
+      id: u.id, humedad: num(u.humidity), humedad_pct: num(u.humidity_raw), secado_min: num(u.dry_time),
       bandejas: (u.tray || []).map((t) => ({
         ...bandeja(t, t.id),
       })),
@@ -153,6 +183,14 @@ class Impresora extends EventEmitter {
       luces, diametro_boquilla: p.nozzle_diameter || null,
       error: num(p.print_error) || 0,
       hms: Array.isArray(p.hms) ? p.hms.length : 0,
+      etapa: ETAPAS[num(p.stg_cur)] || (num(p.stg_cur) > 0 ? 'Etapa ' + p.stg_cur : null),
+      origen: ORIGEN[p.print_type] || null,
+      sd: typeof p.sdcard === 'boolean' ? p.sdcard : null,
+      timelapse: p.ipcam ? p.ipcam.timelapse === 'enable' : null,
+      boquilla_tipo: p.nozzle_type || null,
+      firmware: this.firmware ? { impresora: this.firmware.ota || null, ams: Object.keys(this.firmware).filter((k) => k.startsWith('ams')).map((k) => ({ nombre: k, version: this.firmware[k] })) } : null,
+      hms_lista: listaHms(p.hms),
+      codigo_error: num(p.print_error) ? hex4(num(p.print_error)) : null,
       ams, bandeja: this.bandejaActual(),
       externo: (() => { const e = bandeja(p.vt_tray, 'ext'); return e && (e.tipo || e.color) ? e : null; })(),
       temps: this.temps.slice(-VISTA_MUESTRAS),

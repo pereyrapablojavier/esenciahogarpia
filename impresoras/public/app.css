@@ -56,3 +56,5 @@ td.p{white-space:normal;word-break:break-word;min-width:140px}
 .dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #0003;margin-right:3px;vertical-align:middle}
 .bar2{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
 .bar2 a{color:var(--m)}
+.etapa{color:var(--m);font-size:13px;margin:2px 0}
+.aviso a{color:var(--bad)}
