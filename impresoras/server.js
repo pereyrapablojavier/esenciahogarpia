@@ -121,5 +121,10 @@ http.createServer((req, res) => {
   }
   res.writeHead(404); res.end('No encontrado');
 }).listen(cfg.puerto || 3000, cfg.escuchar || '127.0.0.1', () => {
-  console.log(`Panel en http://${cfg.escuchar || '127.0.0.1'}:${cfg.puerto || 3000}`);
+  const port = cfg.puerto || 3000;
+  console.log(`Panel en esta máquina: http://localhost:${port}`);
+  if ((cfg.escuchar || '127.0.0.1') === '0.0.0.0') {
+    for (const list of Object.values(require('os').networkInterfaces()))
+      for (const i of list) if (i.family === 'IPv4' && !i.internal) console.log(`Desde el teléfono (misma Wi-Fi): http://${i.address}:${port}`);
+  }
 });
