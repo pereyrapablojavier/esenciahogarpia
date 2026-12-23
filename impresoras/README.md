@@ -32,6 +32,9 @@ Antes hay que haber configurado las impresoras una vez (con `iniciar-windows.bat
 - Con el puente corriendo en la notebook, abrir en el teléfono (misma Wi-Fi) la dirección "Desde el teléfono" que muestra al iniciar.
 - Todo en Android: Termux → `pkg install nodejs git` → `cd impresoras` → `./iniciar.sh`.
 
+## Si la vista 3D no encuentra el archivo
+Corré `node diagnostico-ftp.js` en la carpeta `impresoras`: dice si la conexión FTPS funciona y qué archivos hay en cada impresora.
+
 ## Seguridad
 - `config.json` tiene los códigos de acceso y `data/` el historial: ambos están en `.gitignore` (el repo es público). Nunca los subas.
 - Ver el estado no requiere clave, pero **los controles** sí: sin `"pin"` en `config.json` solo funcionan desde la computadora del puente; con `"pin"` funcionan desde cualquier equipo que lo sepa.
