@@ -167,7 +167,7 @@ function pintar(p) {
   set('tl', p.timelapse == null ? '—' : p.timelapse ? 'activado' : 'apagado');
   $('[data-k=graf]', el).innerHTML = grafico(p.temps);
   html('luces', p.luces.map((l) => `<button data-luz="${esc(l.nodo)}" class="${l.modo === 'on' ? 'on' : ''}">💡 ${esc(LUZ[l.nodo] || l.nodo)}</button>`).join(''));
-  html('aviso', (p.hms_lista.length ? 'Avisos de la impresora: ' + p.hms_lista.map((h) => `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.codigo)}</a> <button class="mini" data-silenciar="${esc(h.codigo)}" title="Dejar de avisar por este código">silenciar</button>`).join(' · ') : '')
+  html('aviso', (p.hms_lista.length ? 'Avisos de la impresora: ' + p.hms_lista.map((h) => `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.codigo)}</a> <a class="mini" href="${esc(h.url2)}" target="_blank" rel="noopener" title="Si el primer enlace no abre, probá este">otra página</a> <button class="mini" data-silenciar="${esc(h.codigo)}" title="Dejar de avisar por este código">silenciar</button>`).join(' · ') : '')
     + (p.codigo_error ? `<br>Error de impresión: ${esc(p.codigo_error)}` : ''));
   const act = p.bandeja ? p.bandeja.id : null;
   const ext = p.externo ? `<div class="sub">Carrete externo</div><div class="ams"><div class="t ${act === 'ext' ? 'act' : ''}" title="${esc(p.externo.marca)}"><i style="background:${p.externo.color || '#ddd'}"></i>${esc(p.externo.tipo || '—')}<br>${v(p.externo.resto, '%')}</div></div>` : '';

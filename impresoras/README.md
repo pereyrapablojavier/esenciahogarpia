@@ -5,7 +5,7 @@ Puente local que se conecta por **MQTT/TLS (puerto 8883)** a cada impresora y mu
 ## Qué incluye
 - **En vivo:** estado, pieza, progreso, capa, tiempo restante, temperaturas (con gráfico de 10 min), ventiladores, Wi-Fi, AMS (color, material, % de cada bobina y cuál se usa) y avisos de error.
 - **Detalle de la impresión:** etapa actual (calentando, nivelando, cambiando filamento, pausada por falta de filamento, etc.), hora estimada de fin, origen del trabajo (nube o red local), tarjeta SD, timelapse, boquilla instalada (diámetro y tipo), versión de firmware de la impresora y del AMS, humedad del AMS y tiempo de secado.
-- **Avisos de la impresora (HMS):** cada aviso se muestra con su código (enlace a la wiki de Bambu). No hay una tabla propia de textos: el enlace puede no existir para todos los códigos.
+- **Avisos de la impresora (HMS):** cada aviso se muestra con su código (dos enlaces a la wiki de Bambu, porque según el código la página está en una u otra sección). No hay una tabla propia de textos.
 - **Controles:** luces, pausar, reanudar, cancelar y velocidad (cancelar y pausar piden confirmación).
 - **Avisos:** sonido y notificación (botón "Sonido") y una pestaña **Avisos** con el historial de notificaciones, que se registran aunque el panel esté cerrado (`data/eventos.json`). Se genera un aviso cuando una impresión termina, falla o se pausa, cuando salta un error, se pierde la conexión o queda poco filamento (botón "Avisos").
 - **Historial:** cada impresión (pieza, impresora, duración, resultado, material) con totales por impresora y descarga a Excel. Se guarda en `data/historial.json` mientras el puente está encendido.

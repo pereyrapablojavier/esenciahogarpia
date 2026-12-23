@@ -31,7 +31,8 @@ function listaHms(hms, ignorar = []) {                 // códigos para buscar e
   if (!Array.isArray(hms)) return [];
   return hms.map((h) => {
     const codigo = `${hex4(h.attr)}_${hex4(h.code)}`;
-    return { codigo, url: `https://wiki.bambulab.com/en/x1/troubleshooting/hmscode/${codigo}` };
+    return { codigo, url: `https://wiki.bambulab.com/es/x1/troubleshooting/hmscode/${codigo}`,
+      url2: `https://wiki.bambulab.com/es/h3c/troubleshooting/hmscode/${codigo}` };   // según el código, la página está en una u otra sección
   }).filter((h) => !ignorar.includes(h.codigo.toLowerCase()));
 }
 
