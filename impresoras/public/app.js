@@ -55,7 +55,7 @@ async function post(url, cuerpo) {
   if (!r.ok) avisar('No se pudo', j.error || 'Error ' + r.status, 'bad');
   return r.ok;
 }
-function actualizarControles() { document.querySelectorAll('.ctl button,.ctl select').forEach((e) => { e.disabled = permiso === 'bloqueado'; e.title = permiso === 'bloqueado' ? 'Disponible desde la computadora del puente o con un PIN (config.json)' : ''; }); }
+function actualizarControles() { document.querySelectorAll('.ctl button,.ctl select,[data-k=luces] button').forEach((e) => { e.disabled = permiso === 'bloqueado'; e.title = permiso === 'bloqueado' ? 'Disponible desde la computadora del puente o con un PIN (config.json)' : ''; }); }
 
 /* ---------- tarjetas ---------- */
 const cartas = {};
@@ -83,15 +83,19 @@ function crearCarta(p) {
   <div class="graf"><small>Temperaturas (últimos 10 min) <span class="leg"><i style="background:#c2562a"></i>boquilla<i style="background:#2a6fc2"></i>cama</span></small>
     <svg viewBox="0 0 300 80" preserveAspectRatio="none" data-k="graf"></svg></div>
   <div class="ctl" data-k="ctl">
-    <span data-k="luces" style="display:contents"></span>
     <button data-a="pausar">⏸ Pausar</button>
     <button data-a="reanudar">▶ Reanudar</button>
     <button data-a="cancelar" class="peligro">✖ Cancelar</button>
     <select data-a="velocidad" title="Velocidad de impresión"><option value="">Velocidad…</option>
       ${Object.entries(VEL).map(([k, n]) => `<option value="${k}">${n}</option>`).join('')}</select>
   </div>
-  <div class="cam"><button class="chip" style="background:var(--m)" data-k="camBtn">📷 Ver cámara</button><div data-k="camBox"></div></div>
-  <div class="cam"><button class="chip" style="background:var(--m)" data-k="m3dBtn">🧊 Ver modelo 3D</button><div class="m3d" data-k="m3dBox"></div></div>
+  <div class="ctl2">
+    <span data-k="luces" style="display:contents"></span>
+    <button data-k="camBtn">📷 Ver cámara</button>
+    <button data-k="m3dBtn">🧊 Ver modelo 3D</button>
+  </div>
+  <div class="cam"><div data-k="camBox"></div></div>
+  <div class="cam"><div class="m3d" data-k="m3dBox"></div></div>
   <div class="aviso" data-k="aviso"></div>
   <div data-k="ams" style="margin-top:10px"></div>`;
   $('h2', el).textContent = p.nombre;
