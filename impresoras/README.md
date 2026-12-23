@@ -36,6 +36,7 @@ Antes hay que haber configurado las impresoras una vez (con `iniciar-windows.bat
 Corré `node diagnostico-ftp.js` en la carpeta `impresoras`: dice si la conexión FTPS funciona y qué archivos hay en cada impresora.
 
 ## Silenciar un aviso que la impresora no muestra
+Lo más simple: en el panel, botón **silenciar** junto al código (en la tarjeta o en la pestaña Avisos). Se guarda en `data/ignorados.json` y se puede revertir con "volver a avisar". Si preferís editar el archivo:
 Algunos códigos HMS son registros internos que la pantalla de la impresora no muestra. Para que el panel no los cuente ni avise, agregá en `config.json` (junto a `"puerto"`):
 ```json
 "ignorar_hms": ["0500_0500_0001_0031"],

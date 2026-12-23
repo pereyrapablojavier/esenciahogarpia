@@ -65,3 +65,4 @@ td.p{white-space:normal;word-break:break-word;min-width:140px}
 .m3d .tip{color:var(--g);font-size:12px;margin-top:4px}
 .m3d img{max-height:240px;object-fit:contain}
 tr.viejo td{opacity:.5}
+.mini{border:1px solid var(--g);background:#fff;color:var(--t);border-radius:6px;font:inherit;font-size:11px;padding:1px 6px;cursor:pointer;margin-left:4px}

@@ -1,5 +1,6 @@
 // Puente Bambu Lab (MQTT/TLS, modo LAN) -> panel web.   Uso: npm start
 'use strict';
+const fs = require('fs');
 const path = require('path');
 const { cargar, RAIZ } = require('./src/config');
 const { Impresora } = require('./src/impresora');
@@ -21,11 +22,21 @@ const impresoras = cfg.impresoras.map((c) => new Impresora({ ...c, ignorarHms: c
 const camaras = new Map(cfg.impresoras.map((c) => [c.serial, new Camara(c)]));
 impresoras.forEach((i) => { historial.observar(i); eventos.observar(i); i.iniciar(); });
 
-const fs = require('fs');
 const PID = path.join(RAIZ, 'data', 'puente.pid'), LOG = path.join(RAIZ, 'data', 'puente.log');
 try { if (fs.statSync(LOG).size > 2e6) fs.truncateSync(LOG, 0); } catch (_) { /* sin log todavía */ }
 
-const servidor = crear({ cfg, impresoras, historial, camaras, eventos, modelos: new Modelos() });
+// códigos silenciados desde el panel (se suman a "ignorar_hms" de config.json; la lista se comparte por referencia)
+const ARCH_IGN = path.join(RAIZ, 'data', 'ignorados.json');
+const normalizar = (c) => String(c).toLowerCase().replace(/-/g, '_').trim();
+try { for (const c of JSON.parse(fs.readFileSync(ARCH_IGN, 'utf8'))) if (!cfg.ignorarHms.includes(normalizar(c))) cfg.ignorarHms.push(normalizar(c)); } catch (_) { /* nada silenciado todavía */ }
+const ignorados = {
+  lista: cfg.ignorarHms,
+  agregar(c) { c = normalizar(c); if (!/^[0-9a-f]{4}_[0-9a-f]{4}_[0-9a-f]{4}_[0-9a-f]{4}$/.test(c)) throw Object.assign(new Error('Código inválido.'), { codigo: 400 }); if (!cfg.ignorarHms.includes(c)) cfg.ignorarHms.push(c); this.guardar(); impresoras.forEach((i) => i.emit('cambio')); },
+  quitar(c) { const k = cfg.ignorarHms.indexOf(normalizar(c)); if (k >= 0) cfg.ignorarHms.splice(k, 1); this.guardar(); impresoras.forEach((i) => i.emit('cambio')); },
+  guardar() { fs.writeFileSync(ARCH_IGN, JSON.stringify(cfg.ignorarHms)); },
+};
+
+const servidor = crear({ cfg, ignorados, impresoras, historial, camaras, eventos, modelos: new Modelos() });
 servidor.on('error', (e) => {
   console.error(e.code === 'EADDRINUSE'
     ? `El puerto ${cfg.puerto} ya está en uso: probablemente el puente ya está corriendo (o iniciado con el arranque automático).`

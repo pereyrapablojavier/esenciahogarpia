@@ -167,7 +167,7 @@ function pintar(p) {
   set('tl', p.timelapse == null ? '—' : p.timelapse ? 'activado' : 'apagado');
   $('[data-k=graf]', el).innerHTML = grafico(p.temps);
   html('luces', p.luces.map((l) => `<button data-luz="${esc(l.nodo)}" class="${l.modo === 'on' ? 'on' : ''}">💡 ${esc(LUZ[l.nodo] || l.nodo)}</button>`).join(''));
-  html('aviso', (p.hms_lista.length ? 'Avisos de la impresora: ' + p.hms_lista.map((h) => `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.codigo)}</a>`).join(' · ') : '')
+  html('aviso', (p.hms_lista.length ? 'Avisos de la impresora: ' + p.hms_lista.map((h) => `<a href="${esc(h.url)}" target="_blank" rel="noopener">${esc(h.codigo)}</a> <button class="mini" data-silenciar="${esc(h.codigo)}" title="Dejar de avisar por este código">silenciar</button>`).join(' · ') : '')
     + (p.codigo_error ? `<br>Error de impresión: ${esc(p.codigo_error)}` : ''));
   const act = p.bandeja ? p.bandeja.id : null;
   const ext = p.externo ? `<div class="sub">Carrete externo</div><div class="ams"><div class="t ${act === 'ext' ? 'act' : ''}" title="${esc(p.externo.marca)}"><i style="background:${p.externo.color || '#ddd'}"></i>${esc(p.externo.tipo || '—')}<br>${v(p.externo.resto, '%')}</div></div>` : '';
@@ -185,11 +185,20 @@ async function cargarNotif() {
   const [l, ver] = await Promise.all([fetch('/api/eventos').then((r) => r.json()), fetch('/api/version').then((r) => r.json())]);
   const IC = { ok: '✅', bad: '🔴', warn: '🟠', info: 'ℹ️' };
   $('#notif').innerHTML = `<div class="bar2"><span class="sub">Se registran aunque el panel esté cerrado. El puente arrancó el ${fecha(ver.inicio)}; las filas atenuadas son <b>anteriores</b> a ese arranque.</span><button class="chip" style="background:var(--m)" id="borrarAvisos">Borrar historial</button></div>
+    ${ver.ignorar_hms.length ? `<div class="sub">Códigos silenciados: ${ver.ignorar_hms.map((c) => `${esc(c)} <button class="mini" data-restaurar="${esc(c)}">volver a avisar</button>`).join(' · ')}</div>` : '<div class="sub">No hay códigos silenciados.</div>'}
     <div class="tabla">${l.length ? `<table><tr><th></th><th>Cuándo</th><th>Impresora</th><th>Aviso</th></tr>${l.map((e) =>
-      `<tr${e.t < ver.inicio ? ' class="viejo"' : ''}><td>${IC[e.tipo] || ''}</td><td>${fecha(e.t)}</td><td>${esc(e.impresora)}</td><td class="p"><b>${esc(e.titulo.replace(/^[^:]*:\s*/, ''))}</b>${e.texto ? '<br>' + esc(e.texto) : ''}</td></tr>`).join('')}</table>` : '<p class="vacio" style="padding:16px">Todavía no hubo avisos.</p>'}</div>`;
+      `<tr${e.t < ver.inicio ? ' class="viejo"' : ''}><td>${IC[e.tipo] || ''}</td><td>${fecha(e.t)}</td><td>${esc(e.impresora)}</td><td class="p"><b>${esc(e.titulo.replace(/^[^:]*:\s*/, ''))}</b>${e.texto ? '<br>' + esc(e.texto) : ''}${(e.texto.match(CODIGO_HMS) || []).filter((c, i, a) => a.indexOf(c) === i).map((c) => ` <button class="mini" data-silenciar="${c}">silenciar ${c}</button>`).join('')}</td></tr>`).join('')}</table>` : '<p class="vacio" style="padding:16px">Todavía no hubo avisos.</p>'}</div>`;
 }
 
+const CODIGO_HMS = /[0-9a-f]{4}_[0-9a-f]{4}_[0-9a-f]{4}_[0-9a-f]{4}/g;
 document.addEventListener('click', async (ev) => {
+  const t = ev.target;
+  if (t.dataset && (t.dataset.silenciar || t.dataset.restaurar)) {
+    const c = t.dataset.silenciar || t.dataset.restaurar;
+    if (t.dataset.silenciar && !confirm(`¿Dejar de avisar por ${c}? Solo silenciá códigos que la impresora no muestra en su pantalla.`)) return;
+    if (await post(t.dataset.silenciar ? '/api/hms/silenciar' : '/api/hms/restaurar', { codigo: c })) { avisar(t.dataset.silenciar ? 'Código silenciado' : 'Código restaurado', c, 'ok'); if (!$('#notif').hidden) cargarNotif(); }
+    return;
+  }
   if (ev.target.id !== 'borrarAvisos' || !confirm('¿Borrar todo el historial de avisos?')) return;
   if (await post('/api/eventos/borrar', {})) cargarNotif();
 });
@@ -217,4 +226,4 @@ document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
 });
 pintarAvisos();
 
-fetch('/api/version').then((r) => r.json()).then((j) => { const f = $('footer'); if (f) f.textContent += ' · puente v' + j.version + ' (arrancó ' + fecha(j.inicio) + ')' + (j.ignorar_hms.length ? ' · ignora ' + j.ignorar_hms.length + ' aviso(s)' : ''); }).catch(() => {});
+fetch('/api/version').then((r) => r.json()).then((j) => { const f = $('footer'); if (f) f.textContent += ' · puente v' + j.version + ' (arrancó ' + fecha(j.inicio) + ')' + (j.ignorar_hms.length ? ' · silenciados: ' + j.ignorar_hms.length : ''); }).catch(() => {});

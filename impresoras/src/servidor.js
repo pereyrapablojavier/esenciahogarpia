@@ -10,7 +10,7 @@ const LOCAL = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 const INICIO = Date.now();
 
-function crear({ cfg, impresoras, historial, camaras, eventos, modelos }) {
+function crear({ cfg, ignorados, impresoras, historial, camaras, eventos, modelos }) {
   const porSerial = new Map(impresoras.map((i) => [i.c.serial, i]));
   const clientes = new Set();
   let pendiente = null;
@@ -62,6 +62,13 @@ function crear({ cfg, impresoras, historial, camaras, eventos, modelos }) {
         return res.end(historial.csv());
       }
 
+      if ((ruta === '/api/hms/silenciar' || ruta === '/api/hms/restaurar') && req.method === 'POST') {
+        if (permiso(req) === 'bloqueado') return json(res, 403, { error: 'Solo se puede desde la computadora del puente o con un PIN en config.json.' });
+        if (!pinOk(req)) return json(res, 401, { error: 'PIN incorrecto.' });
+        const b = await cuerpo(req);
+        if (ruta.endsWith('silenciar')) ignorados.agregar(b.codigo); else ignorados.quitar(b.codigo);
+        return json(res, 200, { ok: true, ignorar_hms: cfg.ignorarHms });
+      }
       if (ruta === '/api/eventos/borrar' && req.method === 'POST') {
         if (permiso(req) === 'bloqueado') return json(res, 403, { error: 'Solo se puede borrar desde la computadora del puente o con un PIN en config.json.' });
         if (!pinOk(req)) return json(res, 401, { error: 'PIN incorrecto.' });
