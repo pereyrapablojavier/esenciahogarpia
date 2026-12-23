@@ -26,11 +26,11 @@ function pitido() {
   o.frequency.value = 880; g.gain.value = 0.15; o.connect(g); g.connect(audio.destination);
   o.start(); g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.6); o.stop(audio.currentTime + 0.6);
 }
-function avisar(titulo, texto, tipo = '') {
+function avisar(titulo, texto, tipo = '', discreto = false) {
   const d = document.createElement('div');
   d.className = 'toast ' + tipo; d.innerHTML = `<b>${esc(titulo)}</b><br>${esc(texto)}`;
   $('#toasts').appendChild(d); setTimeout(() => d.remove(), 8000);
-  if (!avisosOn) return;
+  if (!avisosOn || discreto) return;                    // los avisos discretos no suenan ni notifican
   pitido();
   if ('Notification' in window && Notification.permission === 'granted') { try { new Notification(titulo, { body: texto }); } catch (_) { /* celular sin permiso */ } }
 }
@@ -177,7 +177,7 @@ function pintar(p) {
   actualizarControles();
 }
 const es = new EventSource('/events');
-es.addEventListener('evento', (e) => { const x = JSON.parse(e.data); avisar(x.titulo, x.texto, x.tipo); });
+es.addEventListener('evento', (e) => { const x = JSON.parse(e.data); avisar(x.titulo, x.texto, x.tipo, !!x.discreto); });
 es.onmessage = (e) => { const l = JSON.parse(e.data); if ($('#vivo .vacio')) $('#vivo').innerHTML = ''; l.forEach(pintar); };
 
 /* ---------- notificaciones ---------- */

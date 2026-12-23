@@ -40,7 +40,7 @@ class Eventos extends EventEmitter {
     const errorNuevo = p.error && p.error !== a.error;
     if (a.estado && (nuevos.length || errorNuevo)) {
       nuevos.forEach((c) => this.ultHms.set(p.serial + c, Date.now()));
-      this.nuevo(p, 'bad', `${n}: aviso de la impresora`, [nuevos.join(', '), errorNuevo && p.codigo_error && 'error ' + p.codigo_error].filter(Boolean).join(' · ') || 'Revisá la pantalla de la impresora.');
+      this.nuevo(p, 'warn', `${n}: aviso de la impresora`, [nuevos.join(', '), errorNuevo && p.codigo_error && 'error ' + p.codigo_error].filter(Boolean).join(' · ') || 'Revisá la pantalla de la impresora.', { discreto: !errorNuevo });
     }
     if (a.conectado && !p.conectado) this.nuevo(p, activo(a.estado) ? 'bad' : 'warn', `${n}: sin conexión`, activo(a.estado) ? 'Se perdió la conexión mientras imprimía.' : 'Se perdió la conexión.');
     else if (!a.conectado && p.conectado && a.vistaOk) this.nuevo(p, 'info', `${n}: conexión recuperada`, '');
@@ -51,8 +51,8 @@ class Eventos extends EventEmitter {
     } else if (b && b.resto != null && b.resto > 10) this.filBajo.delete(clave);
   }
 
-  nuevo(p, tipo, titulo, texto) {
-    const e = { t: Date.now(), serial: p.serial, impresora: p.nombre, tipo, titulo, texto };
+  nuevo(p, tipo, titulo, texto, extra = {}) {
+    const e = { t: Date.now(), serial: p.serial, impresora: p.nombre, tipo, titulo, texto, ...extra };
     this.items.push(e);
     if (this.items.length > MAX) this.items.splice(0, this.items.length - MAX);
     try { const tmp = this.ruta + '.tmp'; fs.writeFileSync(tmp, JSON.stringify(this.items)); fs.renameSync(tmp, this.ruta); }

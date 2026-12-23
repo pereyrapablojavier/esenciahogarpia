@@ -1,6 +1,6 @@
 {
   "name": "pia-impresoras",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "private": true,
   "description": "Panel local para ver el estado de impresoras Bambu Lab (P1S, A1) por MQTT",
   "main": "server.js",
