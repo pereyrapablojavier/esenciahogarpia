@@ -64,15 +64,29 @@ class Historial {
     } catch (e) { console.error('No pude guardar el historial: ' + e.message); }
   }
 
-  listar(limite = 200) {
-    const en = [...this.abiertos.values()].map((t) => ({ ...t, minutos: Math.round((Date.now() - t.inicio) / 60000) }));
-    return [...en, ...this.items.slice().reverse()].slice(0, limite);
+  // Todos los trabajos (los en curso primero), filtrados. Filtros: desde/hasta (ms), impresora (serial), resultado, q (pieza o material).
+  filtrar(f = {}) {
+    const abiertos = [...this.abiertos.values()].map((t) => ({ ...t, minutos: Math.round((Date.now() - t.inicio) / 60000) }));
+    const q = String(f.q || '').trim().toLowerCase();
+    return [...abiertos, ...this.items.slice().reverse()].filter((t) =>
+      (!f.desde || t.inicio >= f.desde) && (!f.hasta || t.inicio <= f.hasta) &&
+      (!f.impresora || t.serial === f.impresora) && (!f.resultado || t.resultado === f.resultado) &&
+      (!q || (t.archivo || '').toLowerCase().includes(q) || (t.filamentos || []).some((x) => (x.tipo || '').toLowerCase().includes(q))));
   }
 
-  resumen() {
+  impresoras() {                         // las que aparecen en el historial (para el filtro), con su último nombre
+    const m = new Map();
+    for (const t of this.items) m.set(t.serial, t.impresora);
+    for (const t of this.abiertos.values()) m.set(t.serial, t.impresora);
+    return [...m].map(([serial, nombre]) => ({ serial, nombre }));
+  }
+
+  resumen(items = this.items) {
     const r = {};
-    for (const t of this.items) {
-      const x = r[t.impresora] || (r[t.impresora] = { impresora: t.impresora, trabajos: 0, horas: 0, terminadas: 0, fallos: 0, canceladas: 0 });
+    for (const t of items) {
+      if (t.resultado === 'en curso') continue;
+      const x = r[t.serial] || (r[t.serial] = { impresora: t.impresora, trabajos: 0, horas: 0, terminadas: 0, fallos: 0, canceladas: 0 });
+      x.impresora = t.impresora;
       x.trabajos++; x.horas += (t.minutos || 0) / 60;
       if (t.resultado === 'terminada') x.terminadas++;
       else if (t.resultado === 'falló') x.fallos++;
@@ -81,11 +95,11 @@ class Historial {
     return Object.values(r).map((x) => ({ ...x, horas: Math.round(x.horas * 10) / 10 }));
   }
 
-  csv() {                                // separador ";" y BOM: abre bien en Excel en español
+  csv(items = this.items) {              // separador ";" y BOM: abre bien en Excel en español
     const fecha = (ms) => (ms ? new Date(ms).toLocaleString('es-AR') : '');
     const cel = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const filas = [['Impresora', 'Pieza', 'Inicio', 'Fin', 'Minutos', 'Resultado', 'Capas', 'Material']];
-    for (const t of this.items) {
+    for (const t of items) {
       filas.push([t.impresora, t.archivo, fecha(t.inicio), fecha(t.fin), t.minutos, t.resultado, t.capas,
         (t.filamentos || []).map((f) => f.tipo).join(' / ')]);
     }

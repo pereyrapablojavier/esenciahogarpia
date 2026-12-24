@@ -110,7 +110,14 @@ class Impresora extends EventEmitter {
     };
     cli.on('error', (err) => { console.error(`[${c.nombre}] ${err.message}`); caida(err); });
     cli.on('close', () => caida());
-    setInterval(() => { if (cli.connected) this.pedirTodo(); }, PUSHALL_MS);
+    this._timer = setInterval(() => { if (cli.connected) this.pedirTodo(); }, PUSHALL_MS);
+  }
+
+  detener() {                              // al quitar o cambiar una impresora con el puente encendido
+    clearInterval(this._timer);
+    if (this.cli) this.cli.end(true);
+    this.conectado = false;
+    this.removeAllListeners();
   }
 
   pedirTodo() { this._pub({ pushing: { sequence_id: '0', command: 'pushall' } }); }

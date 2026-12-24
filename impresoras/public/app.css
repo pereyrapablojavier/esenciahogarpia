@@ -9,8 +9,8 @@ nav{display:flex;gap:4px}
 .chip.on{background:#fff;color:var(--m)}
 main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(340px,100%),1fr));gap:16px;padding:16px;max-width:1200px;margin:auto}
 main[hidden]{display:none}
-#hist,#notif{display:block}
-#hist[hidden],#notif[hidden]{display:none}
+#hist,#notif,#conf{display:block}
+#hist[hidden],#notif[hidden],#conf[hidden]{display:none}
 .vacio{color:var(--g)}
 footer{text-align:center;color:var(--g);font-size:12px;padding:16px}
 .card{background:#fff;border-radius:12px;padding:16px;box-shadow:0 1px 4px #0002}
@@ -68,3 +68,20 @@ td.p{white-space:normal;word-break:break-word;min-width:140px}
 tr.viejo td{opacity:.5}
 .mini{border:1px solid var(--g);background:#fff;color:var(--t);border-radius:6px;font:inherit;font-size:11px;padding:1px 6px;cursor:pointer;margin-left:4px}
 @media(max-width:480px){.ctl button,.ctl select,.ctl2 button{flex:1 1 auto}}
+
+/* filtros del historial */
+.filtros{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;background:#fff;border-radius:12px;padding:12px;box-shadow:0 1px 4px #0002;margin-bottom:12px}
+.filtros label{display:flex;flex-direction:column;font-size:12px;color:var(--g);gap:2px}
+.filtros select,.filtros input{font:inherit;font-size:14px;color:var(--t);border:1px solid #d8d2c2;border-radius:8px;padding:6px 8px;background:#fff}
+.filtros .busca{flex:1 1 180px}
+#hfRango{display:flex;gap:10px}
+/* configuración */
+.conf{margin-bottom:12px}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:8px}
+.form label{display:flex;flex-direction:column;font-size:12px;color:var(--g);gap:2px}
+.form input{font:inherit;font-size:14px;color:var(--t);border:1px solid #d8d2c2;border-radius:8px;padding:7px 9px}
+.aviso-conf{background:#fff;border-radius:10px;padding:10px 12px;margin-bottom:12px;color:var(--t);font-size:14px;box-shadow:0 1px 4px #0002}
+.mini.peligro{border-color:var(--bad);color:var(--bad)}
+.msgp{font-size:13px;align-self:center}.msgp.ok{color:var(--ok)}.msgp.mal{color:var(--bad)}
+#conf button:disabled{opacity:.4;cursor:not-allowed}
+#conf .ctl2 button{border:1px solid var(--m);background:#fff;color:var(--m);border-radius:8px;padding:6px 10px;font:inherit;font-size:13px;cursor:pointer}

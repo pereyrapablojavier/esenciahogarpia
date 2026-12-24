@@ -8,10 +8,13 @@ Puente local que se conecta por **MQTT/TLS (puerto 8883)** a cada impresora y mu
 - **Avisos de la impresora (HMS):** cada aviso se muestra con su código (dos enlaces a la wiki de Bambu, porque según el código la página está en una u otra sección). No hay una tabla propia de textos.
 - **Controles:** luces, pausar, reanudar, cancelar y velocidad (cancelar y pausar piden confirmación).
 - **Avisos:** sonido y notificación (botón "Sonido") y una pestaña **Avisos** con el historial de notificaciones, que se registran aunque el panel esté cerrado (`data/eventos.json`). Los avisos HMS de la impresora son discretos (quedan en la lista y se ven en pantalla, pero sin sonido ni notificación del navegador). Se genera un aviso cuando una impresión termina, falla o se pausa, cuando salta un error, se pierde la conexión o queda poco filamento (botón "Avisos").
-- **Historial:** cada impresión (pieza, impresora, duración, resultado, material) con totales por impresora y descarga a Excel. Se guarda en `data/historial.json` mientras el puente está encendido.
+- **Historial con filtros:** por período (hoy, 7 o 30 días, este mes, fechas a elección), impresora, resultado y búsqueda por pieza o material. Los totales y la descarga a Excel respetan los filtros. Cada impresión se guarda con pieza, impresora, duración, resultado y material. Se guarda en `data/historial.json` mientras el puente está encendido.
 - **Filamento:** del AMS y también del carrete externo (A1 sin AMS). Sin AMS, la impresora solo informa el filamento si lo cargaste en su pantalla o en Bambu Studio.
 - **Vista 3D del trabajo** (botón "Ver modelo 3D"): baja el archivo `.3mf` de la impresora por FTPS (puerto 990, mismo código de acceso) y muestra la imagen de la placa y el modelo para girar con el mouse o el dedo. Sirve cuando el trabajo se mandó desde Bambu Studio o la nube; si se imprime desde la tarjeta SD o el archivo ya no está en la impresora, avisa que no lo encontró. Un `.stl` suelto no se puede mostrar: la impresora solo recibe el `.3mf` ya procesado.
 - **Cámara en vivo** (botón "Ver cámara" en cada tarjeta).
+
+## Configurar las impresoras desde el panel
+La pestaña **Configuración** permite agregar, editar, quitar y **probar la conexión** de cada impresora sin tocar archivos. Los cambios se aplican al instante, sin reiniciar. Guarda `config.json` (con una copia en `config.json.bak`, que también está en `.gitignore` porque contiene los códigos). Los códigos de acceso nunca se muestran en el panel: al editar, dejar el campo vacío conserva el actual. Requiere estar en la computadora del puente o tener un `"pin"` en `config.json`. El puerto y el PIN siguen cambiándose en `config.json` (hace falta reiniciar).
 
 ## Requisitos en cada impresora
 1. Misma red Wi-Fi que la computadora. Anotar **IP**, **número de serie** y **código de acceso** (pantalla → Configuración → WLAN).
@@ -60,6 +63,8 @@ y reiniciá el puente.
 server.js          arranque
 src/config.js      lectura y validación de config.json
 src/impresora.js   conexión MQTT, estado, temperaturas y comandos
+src/flota.js       conjunto de impresoras en marcha (alta/baja en vivo)
+src/probar.js      prueba de conexión desde la configuración
 src/historial.js   registro de impresiones + CSV
 src/modelo3d.js    vista 3D (FTPS + lectura del .3mf)
 src/eventos.js     avisos guardados

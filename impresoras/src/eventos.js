@@ -20,6 +20,8 @@ class Eventos extends EventEmitter {
     this.ultHms = new Map();              // serial+código -> última vez que se avisó
   }
 
+  olvidar(serial) { this.prev.delete(serial); }       // al reiniciar la conexión de una impresora por un cambio de configuración
+
   observar(imp) { imp.on('cambio', () => this.revisar(imp)); }
 
   revisar(imp) {

@@ -3,9 +3,8 @@
 const fs = require('fs');
 const path = require('path');
 const { cargar, RAIZ } = require('./src/config');
-const { Impresora } = require('./src/impresora');
+const { Flota } = require('./src/flota');
 const { Historial } = require('./src/historial');
-const { Camara } = require('./src/camara');
 const { Eventos } = require('./src/eventos');
 let Modelos;
 try { ({ Modelos } = require('./src/modelo3d')); }
@@ -18,9 +17,8 @@ const { crear, direcciones } = require('./src/servidor');
 const cfg = cargar();
 const historial = new Historial(path.join(RAIZ, 'data'));
 const eventos = new Eventos(path.join(RAIZ, 'data'));
-const impresoras = cfg.impresoras.map((c) => new Impresora({ ...c, ignorarHms: cfg.ignorarHms }));
-const camaras = new Map(cfg.impresoras.map((c) => [c.serial, new Camara(c)]));
-impresoras.forEach((i) => { historial.observar(i); eventos.observar(i); i.iniciar(); });
+const flota = new Flota({ ignorarHms: cfg.ignorarHms, historial, eventos });
+flota.iniciar(cfg.impresoras);
 
 const PID = path.join(RAIZ, 'data', 'puente.pid'), LOG = path.join(RAIZ, 'data', 'puente.log');
 try { if (fs.statSync(LOG).size > 2e6) fs.truncateSync(LOG, 0); } catch (_) { /* sin log todavía */ }
@@ -31,12 +29,12 @@ const normalizar = (c) => String(c).toLowerCase().replace(/-/g, '_').trim();
 try { for (const c of JSON.parse(fs.readFileSync(ARCH_IGN, 'utf8'))) if (!cfg.ignorarHms.includes(normalizar(c))) cfg.ignorarHms.push(normalizar(c)); } catch (_) { /* nada silenciado todavía */ }
 const ignorados = {
   lista: cfg.ignorarHms,
-  agregar(c) { c = normalizar(c); if (!/^[0-9a-f]{4}_[0-9a-f]{4}_[0-9a-f]{4}_[0-9a-f]{4}$/.test(c)) throw Object.assign(new Error('Código inválido.'), { codigo: 400 }); if (!cfg.ignorarHms.includes(c)) cfg.ignorarHms.push(c); this.guardar(); impresoras.forEach((i) => i.emit('cambio')); },
-  quitar(c) { const k = cfg.ignorarHms.indexOf(normalizar(c)); if (k >= 0) cfg.ignorarHms.splice(k, 1); this.guardar(); impresoras.forEach((i) => i.emit('cambio')); },
+  agregar(c) { c = normalizar(c); if (!/^[0-9a-f]{4}_[0-9a-f]{4}_[0-9a-f]{4}_[0-9a-f]{4}$/.test(c)) throw Object.assign(new Error('Código inválido.'), { codigo: 400 }); if (!cfg.ignorarHms.includes(c)) cfg.ignorarHms.push(c); this.guardar(); flota.lista().forEach((i) => i.emit('cambio')); },
+  quitar(c) { const k = cfg.ignorarHms.indexOf(normalizar(c)); if (k >= 0) cfg.ignorarHms.splice(k, 1); this.guardar(); flota.lista().forEach((i) => i.emit('cambio')); },
   guardar() { fs.writeFileSync(ARCH_IGN, JSON.stringify(cfg.ignorarHms)); },
 };
 
-const servidor = crear({ cfg, ignorados, impresoras, historial, camaras, eventos, modelos: new Modelos() });
+const servidor = crear({ cfg, ignorados, flota, historial, eventos, modelos: new Modelos() });
 servidor.on('error', (e) => {
   console.error(e.code === 'EADDRINUSE'
     ? `El puerto ${cfg.puerto} ya está en uso: probablemente el puente ya está corriendo (o iniciado con el arranque automático).`

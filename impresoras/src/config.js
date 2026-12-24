@@ -30,4 +30,14 @@ function cargar() {
   };
 }
 
-module.exports = { cargar, RAIZ };
+// Guarda solo la lista de impresoras y conserva el resto del archivo (puerto, pin, ignorar_hms...).
+function guardar(impresoras) {
+  const raw = JSON.parse(fs.readFileSync(RUTA, 'utf8'));
+  raw.impresoras = impresoras.map(({ nombre, modelo, ip, serial, codigo }) => ({ nombre, modelo: modelo || '', ip, serial, codigo }));
+  fs.copyFileSync(RUTA, RUTA + '.bak');
+  const tmp = RUTA + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(raw, null, 2));
+  fs.renameSync(tmp, RUTA);
+}
+
+module.exports = { cargar, guardar, RAIZ };

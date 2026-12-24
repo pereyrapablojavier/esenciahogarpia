@@ -53,7 +53,7 @@ async function post(url, cuerpo) {
   }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) avisar('No se pudo', j.error || 'Error ' + r.status, 'bad');
-  return r.ok;
+  return r.ok ? j : false;
 }
 function actualizarControles() { document.querySelectorAll('.ctl button,.ctl select,[data-k=luces] button').forEach((e) => { e.disabled = permiso === 'bloqueado'; e.title = permiso === 'bloqueado' ? 'Disponible desde la computadora del puente o con un PIN (config.json)' : ''; }); }
 
@@ -182,7 +182,12 @@ function pintar(p) {
 }
 const es = new EventSource('/events');
 es.addEventListener('evento', (e) => { const x = JSON.parse(e.data); avisar(x.titulo, x.texto, x.tipo, !!x.discreto); });
-es.onmessage = (e) => { const l = JSON.parse(e.data); if ($('#vivo .vacio')) $('#vivo').innerHTML = ''; l.forEach(pintar); };
+es.onmessage = (e) => {
+  const l = JSON.parse(e.data); if ($('#vivo .vacio')) $('#vivo').innerHTML = '';
+  const vivas = new Set(l.map((p) => p.serial));
+  for (const k of Object.keys(cartas)) if (!vivas.has(k)) { if (cartas[k]._visor) cartas[k]._visor.cerrar(); cartas[k].remove(); delete cartas[k]; }
+  l.forEach(pintar);
+};
 
 /* ---------- notificaciones ---------- */
 async function cargarNotif() {
@@ -207,26 +212,127 @@ document.addEventListener('click', async (ev) => {
   if (await post('/api/eventos/borrar', {})) cargarNotif();
 });
 
-/* ---------- historial ---------- */
-let timerHist;
+/* ---------- historial (con filtros) ---------- */
+let timerHist, histArmado = false;
+const FILT_KEY = 'pia_hist_filtros';
+function armarHist() {
+  histArmado = true;
+  $('#hist').innerHTML = `
+  <div class="filtros">
+    <label>Período <select id="hfPer"><option value="todo">Todo</option><option value="hoy">Hoy</option><option value="7">Últimos 7 días</option><option value="30">Últimos 30 días</option><option value="mes">Este mes</option><option value="rango">Elegir fechas…</option></select></label>
+    <span id="hfRango" hidden><label>Desde <input type="date" id="hfDesde"></label> <label>Hasta <input type="date" id="hfHasta"></label></span>
+    <label>Impresora <select id="hfImp"><option value="">Todas</option></select></label>
+    <label>Resultado <select id="hfResultado"><option value="">Todos</option><option value="terminada">Terminadas</option><option value="falló">Fallidas</option><option value="cancelada">Canceladas</option><option value="en curso">En curso</option></select></label>
+    <label class="busca">Buscar <input type="search" id="hfQ" placeholder="Pieza o material…"></label>
+    <button class="chip" id="hfLimpiar" style="background:var(--m)">Limpiar</button>
+  </div>
+  <div class="bar2"><span class="sub" id="hfCuenta"></span><a id="hfCsv" href="/api/historial.csv">⬇ Descargar para Excel</a></div>
+  <div id="hRes"></div>`;
+  try { const g = JSON.parse(localStorage.getItem(FILT_KEY) || '{}'); for (const [id, v] of Object.entries(g)) { const e = $('#' + id); if (e) e.value = v; } } catch (_) { /* filtros guardados dañados */ }
+  $('#hfRango').hidden = $('#hfPer').value !== 'rango';
+  let t;
+  for (const id of ['hfPer', 'hfDesde', 'hfHasta', 'hfImp', 'hfResultado']) $('#' + id).onchange = () => { $('#hfRango').hidden = $('#hfPer').value !== 'rango'; cargarHist(); };
+  $('#hfQ').oninput = () => { clearTimeout(t); t = setTimeout(cargarHist, 250); };
+  $('#hfLimpiar').onclick = () => { for (const id of ['hfPer', 'hfDesde', 'hfHasta', 'hfImp', 'hfResultado', 'hfQ']) $('#' + id).value = id === 'hfPer' ? 'todo' : ''; $('#hfRango').hidden = true; cargarHist(); };
+}
+function paramsHist() {
+  const per = $('#hfPer').value, hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+  const atras = (n) => { const d = new Date(hoy); d.setDate(d.getDate() - n); return d.getTime(); };
+  const q = new URLSearchParams();
+  if (per === 'hoy') q.set('desde', hoy.getTime());
+  else if (per === '7') q.set('desde', atras(6));
+  else if (per === '30') q.set('desde', atras(29));
+  else if (per === 'mes') q.set('desde', new Date(hoy.getFullYear(), hoy.getMonth(), 1).getTime());
+  else if (per === 'rango') {
+    if ($('#hfDesde').value) q.set('desde', new Date($('#hfDesde').value + 'T00:00:00').getTime());
+    if ($('#hfHasta').value) q.set('hasta', new Date($('#hfHasta').value + 'T23:59:59.999').getTime());
+  }
+  if ($('#hfImp').value) q.set('impresora', $('#hfImp').value);
+  if ($('#hfResultado').value) q.set('resultado', $('#hfResultado').value);
+  if ($('#hfQ').value.trim()) q.set('q', $('#hfQ').value.trim());
+  return q;
+}
 async function cargarHist() {
-  const j = await (await fetch('/api/historial')).json();
-  const res = j.resumen.map((r) => `<div class="card"><h2>${esc(r.impresora)}</h2>
-    <div class="grid"><div class="k"><small>Impresiones</small><b>${r.trabajos}</b></div><div class="k"><small>Horas</small><b>${r.horas}</b></div>
-    <div class="k"><small>Terminadas</small><b>${r.terminadas}</b></div><div class="k"><small>Fallos / canceladas</small><b>${r.fallos} / ${r.canceladas}</b></div></div></div>`).join('');
+  if (!histArmado) armarHist();
+  const q = paramsHist();
+  const j = await (await fetch('/api/historial?' + q)).json();
+  const guardar = {}; for (const id of ['hfPer', 'hfDesde', 'hfHasta', 'hfImp', 'hfResultado', 'hfQ']) guardar[id] = $('#' + id).value;
+  localStorage.setItem(FILT_KEY, JSON.stringify(guardar));
+  const sel = $('#hfImp'), opciones = '<option value="">Todas</option>' + j.impresoras.map((i) => `<option value="${esc(i.serial)}">${esc(i.nombre)}</option>`).join('');
+  if (sel.dataset.o !== opciones) { const v0 = sel.value; sel.innerHTML = opciones; sel.dataset.o = opciones; sel.value = v0; }
+  $('#hfCsv').href = '/api/historial.csv?' + q;
+  const hay = [...q.keys()].length > 0;
+  $('#hfCuenta').textContent = `${j.total} impresión(es)${hay ? ' con estos filtros' : ''}` + (j.total > j.items.length ? ` · se muestran las ${j.items.length} más recientes (el Excel trae todas)` : '') + '. * = ya venía imprimiendo al empezar a mirar.';
+  const tot = j.resumen.reduce((a, r) => ({ trabajos: a.trabajos + r.trabajos, horas: a.horas + r.horas, terminadas: a.terminadas + r.terminadas, fallos: a.fallos + r.fallos, canceladas: a.canceladas + r.canceladas }), { trabajos: 0, horas: 0, terminadas: 0, fallos: 0, canceladas: 0 });
+  const tarjeta = (n, r) => `<div class="card"><h2>${esc(n)}</h2><div class="grid"><div class="k"><small>Impresiones</small><b>${r.trabajos}</b></div><div class="k"><small>Horas</small><b>${Math.round(r.horas * 10) / 10}</b></div>
+    <div class="k"><small>Terminadas</small><b>${r.terminadas}</b></div><div class="k"><small>Fallos / canceladas</small><b>${r.fallos} / ${r.canceladas}</b></div></div></div>`;
+  const res = (j.resumen.length > 1 ? tarjeta('Total', tot) : '') + j.resumen.map((r) => tarjeta(r.impresora, r)).join('');
   const filas = j.items.map((t) => `<tr><td>${esc(t.impresora)}</td><td class="p">${esc(t.archivo || '—')}</td><td>${fecha(t.inicio)}</td><td>${tiempo(t.minutos)}</td>
     <td class="r-${esc(t.resultado)}">${esc(t.resultado)}${t.parcial ? ' *' : ''}</td><td>${(t.filamentos || []).map((f) => `<span class="dot" style="background:${f.color || '#ddd'}"></span>${esc(f.tipo)}`).join(' ')}</td></tr>`).join('');
-  $('#hist').innerHTML = `<div class="bar2"><span class="sub">Se registra mientras el puente está encendido. * = ya venía imprimiendo al empezar a mirar.</span><a href="/api/historial.csv">⬇ Descargar para Excel</a></div>
-    <div class="res">${res}</div>
-    <div class="tabla">${j.items.length ? `<table><tr><th>Impresora</th><th>Pieza</th><th>Inicio</th><th>Duración</th><th>Resultado</th><th>Material</th></tr>${filas}</table>` : '<p class="vacio" style="padding:16px">Todavía no hay impresiones registradas.</p>'}</div>`;
+  $('#hRes').innerHTML = `<div class="res">${res}</div><div class="tabla">${j.items.length ? `<table><tr><th>Impresora</th><th>Pieza</th><th>Inicio</th><th>Duración</th><th>Resultado</th><th>Material</th></tr>${filas}</table>` : `<p class="vacio" style="padding:16px">${hay ? 'No hay impresiones con estos filtros.' : 'Todavía no hay impresiones registradas.'}</p>`}</div>`;
 }
+
+/* ---------- configuración de impresoras ---------- */
+const MODELOS = ['P1S', 'A1', 'A1 mini', 'P1P', 'X1C', 'X1E', 'H2D'];
+function filaConf(p = {}) {
+  const nueva = !p.serial;
+  return `<section class="card conf" data-orig="${esc(p.serial || '')}">
+    <div class="top"><h2>${esc(p.nombre || 'Impresora nueva')}</h2><button class="mini peligro" data-c="quitar">Quitar</button></div>
+    <div class="form">
+      <label>Nombre<input data-f="nombre" value="${esc(p.nombre || '')}" maxlength="30" placeholder="Ej: P1S"></label>
+      <label>Modelo<input data-f="modelo" list="modelos" value="${esc(p.modelo || '')}" placeholder="Ej: A1"></label>
+      <label>IP<input data-f="ip" value="${esc(p.ip || '')}" inputmode="decimal" placeholder="192.168.0.50"></label>
+      <label>Número de serie<input data-f="serial" value="${esc(p.serial || '')}" autocapitalize="characters" placeholder="Configuración → Dispositivo"></label>
+      <label>Código de acceso<input data-f="codigo" type="password" autocomplete="new-password" placeholder="${nueva ? 'Configuración → WLAN' : 'Sin cambios (dejalo vacío para conservarlo)'}"></label>
+    </div>
+    <div class="ctl2"><button data-c="probar">🔌 Probar conexión</button><span class="msgp" data-k="prueba"></span></div>
+  </section>`;
+}
+function datosFila(f) {
+  const g = (k) => $(`[data-f=${k}]`, f).value.trim();
+  return { serial_original: f.dataset.orig, nombre: g('nombre'), modelo: g('modelo'), ip: g('ip'), serial: g('serial').toUpperCase(), codigo: $('[data-f=codigo]', f).value };
+}
+async function cargarConf() {
+  const j = await (await fetch('/api/config/impresoras')).json();
+  const bloq = j.control === 'bloqueado';
+  $('#conf').innerHTML = `
+  <datalist id="modelos">${MODELOS.map((m) => `<option value="${m}">`).join('')}</datalist>
+  <div class="aviso-conf">${bloq ? '🔒 Para cambiar la configuración tenés que abrir el panel en la computadora donde corre el puente, o poner un "pin" en config.json.'
+    : j.control === 'pin' ? '🔑 Al guardar o probar te va a pedir el PIN.' : 'Los cambios se aplican al instante, sin reiniciar el puente. Antes de guardar se hace una copia de seguridad de config.json (config.json.bak).'}</div>
+  <div id="confLista">${j.impresoras.map(filaConf).join('')}</div>
+  <div class="ctl2" style="margin:12px 0"><button data-c="agregar">＋ Agregar impresora</button><button data-c="guardar" style="background:var(--m);color:#fff">Guardar cambios</button></div>
+  <p class="sub">Dónde encontrar los datos: en la pantalla de cada impresora, <b>Configuración → WLAN</b> (IP y código de acceso) y <b>Configuración → Dispositivo</b> (número de serie). Hace falta el modo LAN activado. El puerto y el PIN del panel se cambian en <code>config.json</code> y necesitan reiniciar el puente.</p>`;
+  if (bloq) $('#conf').querySelectorAll('input,button').forEach((e) => { e.disabled = true; });
+}
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest('#conf button[data-c]'); if (!b) return;
+  const f = b.closest('.conf'), acc = b.dataset.c;
+  if (acc === 'agregar') { $('#confLista').insertAdjacentHTML('beforeend', filaConf()); return; }
+  if (acc === 'quitar') { if (confirm('¿Quitar esta impresora del panel? (No se borra su historial.)')) f.remove(); return; }
+  if (acc === 'probar') {
+    const msg = $('[data-k=prueba]', f); msg.className = 'msgp'; msg.textContent = 'Probando… (puede tardar unos segundos)'; b.disabled = true;
+    const j = await post('/api/config/probar', datosFila(f));
+    b.disabled = false;
+    if (!j) { msg.textContent = ''; return; }
+    msg.className = 'msgp ' + (j.ok ? 'ok' : 'mal'); msg.textContent = (j.ok ? '✅ ' : '❌ ') + j.mensaje + (j.ok && j.estado ? ` (estado: ${EST[j.estado] || j.estado})` : '');
+    return;
+  }
+  if (acc === 'guardar') {
+    const filas = [...document.querySelectorAll('#confLista .conf')].map(datosFila);
+    if (!filas.length) return avisar('No se pudo', 'Tiene que quedar al menos una impresora.', 'bad');
+    if (await post('/api/config/impresoras', { impresoras: filas })) { avisar('Configuración guardada', 'Los cambios ya están aplicados.', 'ok'); cargarConf(); }
+  }
+});
+
+/* ---------- pestañas ---------- */
 document.querySelectorAll('.tab').forEach((b) => b.onclick = () => {
   document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('on', x === b));
   const t = b.dataset.tab;
-  $('#vivo').hidden = t !== 'vivo'; $('#hist').hidden = t !== 'hist'; $('#notif').hidden = t !== 'notif';
+  for (const id of ['vivo', 'hist', 'notif', 'conf']) $('#' + id).hidden = id !== t;
   clearInterval(timerHist);
   if (t === 'hist') { cargarHist(); timerHist = setInterval(cargarHist, 30000); }
   if (t === 'notif') { cargarNotif(); timerHist = setInterval(cargarNotif, 15000); }
+  if (t === 'conf') cargarConf();
 });
 pintarAvisos();
 
